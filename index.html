@@ -16,7 +16,7 @@
   --ui:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   color-scheme:dark;
 }
-html,body{height:100%;margin:0;background:var(--night);color:var(--text);font:500 14px/1.3 var(--ui);overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--night);color:var(--text);font:500 14px/1.3 var(--ui);overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -53,16 +53,18 @@ button{font:inherit;color:inherit}
 
 <style>
 #joy{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:calc(var(--ph,214px) + 38px);width:116px;height:116px;border-radius:50%;background:rgba(13,18,33,.4);border:1px solid var(--line);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);touch-action:none;transition:bottom .25s}
-#joy::after{content:"Gehen";position:absolute;left:0;right:0;top:100%;margin-top:6px;text-align:center;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);text-shadow:0 1px 4px rgba(0,0,0,.9)}
+#joy::before{content:"";position:absolute;left:50%;top:10px;width:9px;height:9px;margin-left:-5.5px;border:solid var(--muted);border-width:2px 0 0 2px;transform:rotate(45deg);pointer-events:none}
+#joy::after{content:"Gehen";position:absolute;left:0;right:0;top:100%;margin-top:6px;text-align:center;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);text-shadow:0 1px 4px rgba(0,0,0,.9);pointer-events:none}
 #knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 2px 10px rgba(0,0,0,.5);pointer-events:none}
 #tour{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(var(--ph,214px) + 38px);min-height:48px;padding:0 20px;border-radius:24px;border:1px solid var(--amber);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-weight:700;color:var(--amber);touch-action:manipulation;transition:bottom .25s}
 #tour.on{background:var(--amber);color:#1a1205}
-#hint{position:fixed;left:50%;bottom:calc(var(--ph,214px) + 184px);transform:translateX(-50%);padding:9px 14px;border-radius:14px;background:var(--glass);border:1px solid var(--line);white-space:nowrap;pointer-events:none;transition:opacity .6s,bottom .25s}
+#hint{position:fixed;left:50%;bottom:min(calc(var(--ph,214px) + 184px),calc(100% - 116px));transform:translateX(-50%);padding:9px 14px;border-radius:14px;background:var(--glass);border:1px solid var(--line);line-height:1.45;white-space:nowrap;pointer-events:none;transition:opacity .6s,bottom .25s}
+#hint b{font-weight:700;color:var(--amber)}
 #hint.gone{opacity:0}
 </style>
 <div id="joy" role="application" aria-label="Steuerkreis zum Gehen"><div id="knob"></div></div>
 <button id="tour" type="button">Rundgang starten</button>
-<div id="hint">Links gehen, sonst wischen zum Umschauen</div>
+<div id="hint"><div id="hWalk"><b>Gehen:</b> weissen Punkt schieben</div><div id="hLook"><b>Umschauen:</b> im Bild wischen</div></div>
 
 <style>
 #panel{box-sizing:border-box;position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));padding:4px 14px 10px;border-radius:20px;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
@@ -70,7 +72,8 @@ button{font:inherit;color:inherit}
 #fold{flex:1;display:flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;font-size:15px;font-weight:700;text-align:left;touch-action:manipulation}
 #fold::before{content:"";width:9px;height:9px;margin:-4px 3px 0;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
 #fold[aria-expanded="false"]::before{margin-top:5px;transform:rotate(-135deg)}
-.chip{min-height:36px;padding:0 13px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:13px;font-weight:700;white-space:nowrap;touch-action:manipulation}
+.chip{position:relative;min-height:36px;padding:0 13px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:13px;font-weight:700;white-space:nowrap;touch-action:manipulation}
+.chip::after{content:"";position:absolute;left:0;right:0;top:-5px;bottom:-5px}   /* Trefferfläche 46 px hoch, Aussehen bleibt */
 .chip.on,.chip[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:#1a1205}
 #rows{display:grid;gap:2px}
 #rows[hidden]{display:none}
@@ -79,7 +82,7 @@ button{font:inherit;color:inherit}
 .row>em{flex:0 0 82px;text-align:right;font-style:normal;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #modes{display:flex;align-items:center;gap:6px;min-height:46px}
 #modes .chip{flex:1;padding:0 4px}
-input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:40px;margin:0;background:none;touch-action:none}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:44px;margin:-1px 0;background:none;touch-action:none}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--trk)}
 input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--trk)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.55)}
@@ -92,12 +95,12 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
   #panel{left:auto;width:min(52vw,420px)}
   #joy{bottom:max(34px,env(safe-area-inset-bottom))}
   #tour{right:calc(min(52vw,420px) + 26px);bottom:max(18px,env(safe-area-inset-bottom))}
-  #hint{top:58px;bottom:auto}
+  #hint{left:calc(50% - min(26vw,210px));top:56px;bottom:auto}
 }
 </style>
 <div id="panel">
   <div id="head">
-    <button id="fold" type="button" aria-expanded="true" aria-controls="rows">Licht einstellen</button>
+    <button id="fold" type="button" aria-expanded="true" aria-controls="rows" aria-label="Licht einstellen">Licht</button>
     <button id="lamps" class="chip" type="button" aria-pressed="false">Deckenlampen</button>
   </div>
   <div id="rows">
@@ -147,18 +150,19 @@ const STILL = Q.has('still');          // Testmodus: keine Schleife, Bilder nur 
    z: Tiefe, 0 = Fassade, positiv Richtung Geländer.  y: Höhe. */
 const DIM = {
   len: 21.85,            // Balkonlänge
-  floorZ: 2.05,          // Bodenbelag bis zum Bordstein
-  railZ: 2.28,           // Geländer
+  floorZ: 2.20,          // Bodenbelag bis zum hellen Randstreifen (Plan: 2,2 m); danach 6 cm Streifen und 12 cm Bordstein
+  railZ: 2.39,           // Geländer: Lochblech aussen am Bordstein (Foto)
   slabZ: 2.48,           // Aussenkante der Decke
   H: 2.40,               // lichte Höhe
+  winH: 2.05,            // Oberkante der Fensteröffnungen (aus dem Foto gemessen), darüber Sturz
   aptX: 8.37,            // Westkante der Wohnung
   roofX: 6.89,           // Dachkante im Westen
   colX: [10.30, 14.81, 19.33], colZ: 2.12,                       // Stützen
   wall: [[8.37, 9.31], [14.77, 15.58], [17.78, 18.59], [21.51, 21.85]],   // Wandstücke der Südfassade
-  win: [[9.31, 14.77, 4], [15.58, 17.78, 2], [18.59, 21.51, 2]],          // Fensterfronten: von, bis, Flügel
+  win: [[9.31, 14.77, [11.30, 12.05, 12.80]], [15.58, 17.78, [16.46]], [18.59, 21.51, [19.45]]],   // Fensterfronten: von, bis, Pfosten (Türflügel laut Plan)
   chain: { x0: 8.37, pitch: 0.70, n: 20, z: 1.85, y: 2.24 },    // Lichterkette: 20 Kugeln alle 70 cm
   socket: { x: 8.96, y: 0.25 },                                  // Steckdose (Annahme)
-  lampX: [19.3, 14.8, 10.3], lampZ: 1.1                           // Deckenlampen
+  lampX: [17.07, 12.55, 8.04], lampZ: 1.24                        // Deckenlampen: laut Foto in Feldmitte zwischen den Stützen
 };
 const N = DIM.chain.n, H = DIM.H;
 const EYE = 1.62, WALK = 1.5;
@@ -231,17 +235,17 @@ function radial(stops, rgb) {
 }
 const T = {
   floor: makeTex(256, speckle('#8e9093', ['#b3b5b7', '#73767a', '#a39f97', '#c4c5c6'], 2600, 0.5, 1.4, 11)),
-  ceil: makeTex(128, speckle('#b4b3ae', ['#bdbcb7', '#aaa9a4'], 500, 0.6, 2, 12)),
+  ceil: makeTex(256, speckle('#b6b5b0', ['#bcbbb6', '#afaea9'], 2400, 0.5, 1.2, 12)),
   plaster: makeTex(256, speckle('#6b6c70', ['#75767a', '#626367', '#7d7e82'], 2200, 0.5, 1.1, 13)),
   green: makeTex(128, speckle('#39422f', ['#4d5a3d', '#2c3326', '#5b5a47', '#46503a'], 900, 0.8, 2.6, 14)),
   mat: makeTex(64, speckle('#8a5a2b', ['#6e431c', '#a06a35', '#3a2412'], 420, 0.6, 1.3, 15)),
   rail: makeTex(64, function (g, s) {
-    g.fillStyle = '#2b2e33'; g.fillRect(0, 0, s, s);
-    g.fillStyle = '#131518';
+    g.fillStyle = '#565a62'; g.fillRect(0, 0, s, s);
+    g.fillStyle = '#1b1d21';
     for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.beginPath(); g.arc(x * 8 + (y % 2 ? 6 : 2), y * 8 + 4, 1.7, 0, 6.2832); g.fill(); }
   }),
   glow: makeTex(128, radial([[0, 1], [0.1, 0.8], [0.3, 0.25], [0.6, 0.07], [1, 0]], '255,255,255'), true),
-  pool: makeTex(128, radial([[0, 0.6], [0.25, 0.34], [0.6, 0.1], [1, 0]], '255,255,255'), true),
+  pool: makeTex(128, radial([[0, 1], [0.12, 0.74], [0.3, 0.38], [0.62, 0.11], [1, 0]], '255,255,255'), true),
   blob: makeTex(64, radial([[0, 0.55], [0.5, 0.35], [1, 0]], '0,0,0'), true)
 };
 
@@ -250,7 +254,7 @@ const lam = (o) => new THREE.MeshLambertMaterial(o);
 const M = {
   floor: lam({ map: T.floor }), ceil: lam({ map: T.ceil }), plaster: lam({ map: T.plaster }),
   green: lam({ map: T.green }), mat: lam({ map: T.mat }), rail: lam({ map: T.rail }),
-  concrete: lam({ color: C(0x8b8a85) }), steel: lam({ color: C(0x23262b) }), frame: lam({ color: C(0x1c1e22) }),
+  concrete: lam({ color: C(0x8b8a85) }), steel: lam({ color: C(0x474c58) }), frame: lam({ color: C(0x36383e) }),
   alu: lam({ color: C(0xa9abad) }), white: lam({ color: C(0xe9e6de) }), cushion: lam({ color: C(0x5b3a2c) }),
   greyT: lam({ color: C(0x74767a) }), black: lam({ color: C(0x0c0c0d) }), twig: lam({ color: C(0x7a6248) }),
   inside: new THREE.MeshBasicMaterial({ color: 0x020305 }),
@@ -291,29 +295,38 @@ B(3.95, 4.07, -0.1, 0.1, -8.19, -0.12, M.concrete);
 B(4.07, DIM.aptX, -0.1, 0.1, -8.19, -8.07, M.concrete);
 B(-0.55, -0.4, -0.15, 0.25, -10.5, 0, M.concrete);                   // Dachrand
 B(-0.55, DIM.aptX, -0.15, 0.25, -10.65, -10.5, M.concrete);
-B(0, L, 0, 0.12, DIM.floorZ, 2.25, M.concrete);                      // Bordstein am Geländer
+B(0, L, -0.1, 0, DIM.floorZ, DIM.floorZ + 0.06, M.alu);              // heller Randstreifen vor dem Bordstein
+B(0, L, -0.1, 0.10, DIM.floorZ + 0.06, DIM.railZ - 0.01, M.concrete);   // Bordstein, die Stützen stehen frei davor
 B(DIM.roofX, 22.3, H, H + 0.3, -9.2, DIM.slabZ, M.ceil, 2);          // Dach und Balkondecke
-B(DIM.roofX, L, H - 0.11, H, 2.28, 2.42, M.alu);                     // Markisenkasten an der Deckenkante
+(function () {                                                       // Markise: rundes Rohr unter der Deckenkante, dünne Führungsseile bis zum Bordstein
+  const AZ = DIM.railZ - 0.07, t = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, L - DIM.roofX, 12), M.alu);
+  t.rotation.z = Math.PI / 2; t.position.set((L + DIM.roofX) / 2, H - 0.06, AZ); scene.add(t);
+  const p = [];
+  for (let x = 8.3; x < L; x += 2.2) p.push(x, H - 0.1, AZ, x, 0.10, AZ);   // im Foto bei etwa 10,6 / 12,75 / 14,9 m
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: C(0x1b1d21) })));
+})();
 
 DIM.wall.forEach(w => B(w[0], w[1], 0, H, -0.3, 0, M.plaster, 0.9));
 DIM.win.forEach(w => {
-  const a = w[0], b = w[1], n = w[2];
-  B(a, b, 2.2, H, -0.3, 0, M.plaster, 0.9);                          // Sturz
+  const a = w[0], b = w[1], top = DIM.winH;                          // Fenster sitzen 20 cm tief in der Leibung (Plan)
+  B(a, b, top, H, -0.3, 0, M.plaster, 0.9);                          // Sturz
   B(a, b, 0, 0.03, -0.3, 0, M.frame);                                // Schwelle
-  B(a, b, 2.14, 2.2, -0.17, -0.11, M.frame);                         // Rahmen oben
-  for (let i = 0; i <= n; i++) {
-    const x = clamp(lerp(a, b, i / n), a + 0.03, b - 0.03);
-    B(x - 0.03, x + 0.03, 0.03, 2.14, -0.17, -0.11, M.frame);        // Pfosten
-  }
-  const g = new THREE.Mesh(new THREE.PlaneGeometry(b - a, 2.17), M.glass);
-  g.position.set((a + b) / 2, 1.115, -0.14); g.renderOrder = 1; scene.add(g);
+  B(a, b, top - 0.07, top, -0.26, -0.20, M.frame);                   // Rahmen oben
+  [a + 0.03].concat(w[2], [b - 0.03]).forEach(x => {
+    B(x - 0.03, x + 0.03, 0.03, top - 0.07, -0.26, -0.20, M.frame);  // Pfosten
+  });
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(b - a, top - 0.03), M.glass);
+  g.position.set((a + b) / 2, (top + 0.03) / 2, -0.23); g.renderOrder = 1; scene.add(g);
 });
-B(L, 22.1, 0, H, -0.3, 2.3, M.plaster, 0.9);                         // Abschlusswand im Osten
+B(L, 22.1, 0, H, -0.3, DIM.railZ + 0.01, M.plaster, 0.9);            // Abschlusswand im Osten, bis ans Geländer
 B(DIM.aptX, 8.67, 0, H, -9.2, -0.3, M.plaster, 0.9);                 // Westfassade
 B(7.1, DIM.aptX, 0, H, -8.4, -6.5, M.plaster, 0.9);                  // Reduit
 B(8.67, 22.1, -0.1, 0, -9.2, -0.3, M.inside);                        // dunkler Innenraum hinter dem Glas
 B(8.67, 22.1, 0, H, -9.2, -3.2, M.inside);
 B(22.1, 22.3, 0, H, -9.2, -0.3, M.inside);
+B(8.67, 22.1, H - 0.02, H, -3.2, -0.3, M.inside);                    // dunkle Decke und dunkle Westwand innen, sonst scheint die Kette hinter dem Glas auf helle Flächen
+B(8.67, 8.69, 0, H - 0.02, -3.2, -0.3, M.inside);
 (function () {                                                       // Fenstertür in der Westfassade
   const f = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 2.24), M.frame);
   f.rotation.y = -Math.PI / 2; f.position.set(8.365, 1.12, -4.9); scene.add(f);
@@ -322,14 +335,16 @@ B(22.1, 22.3, 0, H, -9.2, -0.3, M.inside);
 })();
 
 /* ---------- Geländer und Stützen ---------- */
-B(0, L, 0.14, 1.12, 2.27, 2.29, M.rail, 0.12);                       // Lochblech
-B(0, L, 1.10, 1.14, 2.25, 2.31, M.steel);                            // Handlauf
-for (let x = 0.4; x < L; x += 1.5) B(x - 0.02, x + 0.02, 0.05, 1.12, 2.23, 2.27, M.steel);
+const RZ = DIM.railZ;
+B(0, L, 0.02, 1.01, RZ - 0.01, RZ + 0.01, M.rail, 0.12);             // Lochblech, hängt aussen vor dem Bordstein (kein Spalt darunter); Oberkante 1,03 m laut Foto
+B(0, L, 1.00, 1.03, RZ - 0.03, RZ + 0.03, M.steel);                  // Handlauf
+for (let x = 0.4; x < L; x += 1.5) B(x - 0.02, x + 0.02, 0.10, 1.01, RZ - 0.05, RZ - 0.01, M.steel);
 B(-0.02, 0, 0.14, 1.12, 0, 2.29, M.rail, 0.12);                      // Westende
 B(-0.04, 0.02, 1.10, 1.14, 0, 2.31, M.steel);
 DIM.colX.forEach(x => {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, H, 20), M.steel);
   m.position.set(x, H / 2, DIM.colZ); scene.add(m);
+  OBST.push([x, DIM.colZ, 0.07]);                                    // Abstand halten, sonst schneidet die Kamera die Stütze an
 });
 
 /* ---------- Möbel ---------- */
@@ -356,22 +371,22 @@ function chair(cx, cz, rot) {                   // Gartenstuhl, Blick in +z bei 
   shadow(cx, cz, 0.85, 0.85);
   OBST.push([cx, cz, 0.3]);
 }
-table(18.9, 0.75, 0.72, 0.72, 0.72, M.white, 0.035);                 // weisser Tisch mit zwei Stühlen
-chair(19.72, 0.75, -Math.PI / 2);
-chair(18.08, 0.75, Math.PI / 2);
-OBST.push([18.9, 0.75, 0.42]);
+table(17.84, 0.92, 0.72, 0.72, 0.72, M.white, 0.035);                // weisser Tisch mit zwei Stühlen: Lage und Drehung aus dem Foto ausgemessen
+chair(18.47, 0.47, 0.93);                                            // vor dem Wandstück bei 18 m, Blick zum Start und zum Geländer
+chair(16.78, 0.45, 1.17);                                            // vor dem Zimmerfenster, Blick zum Tisch
+OBST.push([17.84, 0.92, 0.36]);
 (function () {                                                       // Vase mit Zweigen
   const v = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.17, 16), M.white);
-  v.position.set(18.9, 0.805, 0.75); scene.add(v);
+  v.position.set(17.84, 0.805, 0.92); scene.add(v);
   [[0.25, 0.3], [-0.3, 0.1], [0.05, -0.32]].forEach(t => {
     const s = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.36, 5), M.twig);
-    s.position.set(18.9 + t[0] * 0.12, 1.02, 0.75 + t[1] * 0.12); s.rotation.set(t[1], 0, -t[0]); scene.add(s);
+    s.position.set(17.84 + t[0] * 0.12, 1.02, 0.92 + t[1] * 0.12); s.rotation.set(t[1], 0, -t[0]); scene.add(s);
   });
 })();
-table(10.4, 0.78, 1.6, 0.8, 0.74, M.greyT, 0.05);                    // grauer Tisch mit Bank
-B(9.7, 11.1, 0.40, 0.45, 0.06, 0.38, M.greyT);
-[9.76, 11.04].forEach(x => B(x - 0.03, x + 0.03, 0, 0.40, 0.08, 0.36, M.greyT));
-OBST.push([9.95, 0.7, 0.5], [10.85, 0.7, 0.5]);
+table(13.6, 0.78, 1.6, 0.8, 0.74, M.greyT, 0.05);                    // grauer Tisch mit Bank, steht bei x 12,8–14,4 an der Fassade
+B(12.9, 14.3, 0.40, 0.45, 0.06, 0.38, M.greyT);
+[12.96, 14.24].forEach(x => B(x - 0.03, x + 0.03, 0, 0.40, 0.08, 0.36, M.greyT));
+OBST.push([13.15, 0.7, 0.5], [14.05, 0.7, 0.5]);
 (function () {                                                       // Kugelgrill
   const g = new THREE.Group();
   const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 14), M.black);
@@ -385,11 +400,12 @@ OBST.push([9.95, 0.7, 0.5], [10.85, 0.7, 0.5]);
   shadow(7.7, 0.7, 0.9, 0.9);
   OBST.push([7.7, 0.7, 0.33]);
 })();
-B(20.25, 21.0, 0, 0.012, 0.12, 0.58, M.mat, 0.3);                    // Fussmatte
+B(18.68, 19.38, 0, 0.012, 0.01, 0.39, M.mat, 0.3);                   // Fussmatte vor der Schlafzimmertür (Foto)
 
 /* ---------- Steckdose, Zuleitung, Kette ---------- */
 const CH = DIM.chain, SX = DIM.socket.x;
 B(SX - 0.04, SX + 0.04, 0.21, 0.29, 0, 0.012, M.white);              // Steckdose
+B(SX + 0.14, SX + 0.22, 1.06, 1.14, 0, 0.012, M.white);              // zweite Steckdose auf 1,1 m (Lage längs der Wand angenommen)
 B(SX - 0.03, SX + 0.03, 0.20, 0.30, 0.012, 0.06, M.black);           // Netzteil
 B(SX - 0.006, SX + 0.006, 0.30, H - 0.004, 0.002, 0.014, M.black);   // Kabel die Wand hoch
 (function () {                                                       // quer unter der Decke zur ersten Kugel
@@ -412,19 +428,19 @@ const bulbs = [];
   for (let i = 0; i < N; i++) {
     const x = CH.x0 + i * CH.pitch;
     const sock = new THREE.Mesh(sockGeo, M.black); sock.position.set(x, CH.y + 0.052, CH.z); scene.add(sock);
-    const core = new THREE.Mesh(bulbGeo, new THREE.MeshBasicMaterial({ color: 0xffffff })); core.position.set(x, CH.y, CH.z); scene.add(core);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    const core = new THREE.Mesh(bulbGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })); core.position.set(x, CH.y, CH.z); scene.add(core);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
     glow.position.set(x, CH.y, CH.z); scene.add(glow);
-    const pool = new THREE.Mesh(poolGeo, new THREE.MeshBasicMaterial({ map: T.pool, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const pool = new THREE.Mesh(poolGeo, new THREE.MeshBasicMaterial({ map: T.pool, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     pool.rotation.x = Math.PI / 2; pool.position.set(x, H - 0.004, CH.z); scene.add(pool);
-    const mir = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    const mir = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
     mir.position.set(x, CH.y, -CH.z - 0.28); mir.renderOrder = 2; scene.add(mir);      // Spiegelbild im Fensterglas
     bulbs.push({ core: core, glow: glow, pool: pool, mir: mir, col: new THREE.Color() });
   }
 })();
 const chainLights = [];                          // je zwei Kugeln teilen sich eine echte Lichtquelle
 for (let j = 0; j < N / 2; j++) {
-  const p = new THREE.PointLight(0xffffff, 0, 5.5, 2);
+  const p = new THREE.PointLight(0xffffff, 0, 4.6, 2);
   p.position.set(CH.x0 + (2 * j + 0.5) * CH.pitch, 2.14, CH.z);
   scene.add(p); chainLights.push(p);
 }
@@ -436,7 +452,7 @@ DIM.lampX.forEach(x => {
   d.rotation.x = Math.PI; d.scale.y = 0.42; d.position.set(x, H, DIM.lampZ); scene.add(d);
   const p = new THREE.PointLight(C(0xffe9c9), 0, 9, 2); p.position.set(x, H - 0.3, DIM.lampZ); scene.add(p); lampLights.push(p);
   const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, color: C(0xffe9c9), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 }));
-  g.scale.set(1.3, 1.3, 1); g.position.set(x, H - 0.09, DIM.lampZ); scene.add(g); lampGlow.push(g);
+  g.scale.set(0.7, 0.18, 1); g.position.set(x, H - 0.09, DIM.lampZ); scene.add(g); lampGlow.push(g);
 });
 
 /* ---------- Himmel und Umgebung ---------- */
@@ -537,21 +553,21 @@ function applySky() {
     const x = pos.getX(i) / 900, y = pos.getY(i) / 900, z = pos.getZ(i) / 900;
     const k = Math.pow(1 - Math.max(y, 0), 3);
     let r = lerp(cTop.r, cHor.r, k), g = lerp(cTop.g, cHor.g, k), bl = lerp(cTop.b, cHor.b, k);
-    const hl = Math.hypot(x, z) || 1, w = Math.pow(Math.max(0, (x * GX + z * GZ) / hl), 2.2) * Math.exp(-Math.abs(y) * 5);
+    const hl = Math.hypot(x, z) || 1, w = Math.pow(Math.max(0, (x * GX + z * GZ) / hl), 2.2) * Math.exp(-Math.abs(y) * 9);
     r += cGlow.r * w; g += cGlow.g * w; bl += cGlow.b * w;
     if (y < 0) { const d = lerp(1, 0.3, clamp(-y * 5, 0, 1)); r *= d; g *= d; bl *= d; }
     col.setXYZ(i, r, g, bl);
   }
   col.needsUpdate = true;
   hemi.color.copy(cTop).lerp(cHor, 0.45);
-  hemi.color.multiplyScalar(1 / Math.max(hemi.color.r, hemi.color.g, hemi.color.b, 1e-4)).lerp(WHITE, 0.3);
+  hemi.color.multiplyScalar(1 / Math.max(hemi.color.r, hemi.color.g, hemi.color.b, 1e-4)).lerp(WHITE, 0.45);
   hemi.groundColor.copy(hemi.color).multiplyScalar(0.35);
-  hemi.intensity = 0.06 + 0.84 * Math.pow(1 - t, 1.8);
+  hemi.intensity = 0.12 + 0.61 * Math.pow(1 - t, 1.8);        // auch in tiefer Nacht bleiben Boden, Geländer und Fassade unterscheidbar
   sun.intensity = 0.5 * Math.pow(1 - t, 2);
   stars.material.opacity = 0.9 * smooth(0.45, 0.95, t);
   town.material.opacity = smooth(0.15, 0.6, t);
   hillMat.color.copy(HILL0).lerp(HILL1, t);
-  M.glass.color.copy(cHor).multiplyScalar(0.2).add(tmpC.copy(cTop).multiplyScalar(0.1));
+  M.glass.color.copy(cTop).multiplyScalar(0.16).add(tmpC.copy(cHor).multiplyScalar(0.07));   // Glas spiegelt vor allem den hohen Himmel
 }
 
 function kelvin(K) {                             // Farbtemperatur als RGB (Näherung nach Tanner Helland)
@@ -563,32 +579,33 @@ function kelvin(K) {                             // Farbtemperatur als RGB (Näh
 }
 const PAL = [0.0, 0.09, 0.15, 0.36, 0.52, 0.62, 0.78, 0.92];          // Farbtöne für «Bunt»
 function bulbColor(i, out) {
-  if (S.mode === 'white') { const k = kelvin(2000 + 4500 * S.tone); out.setRGB(lerp(k[0], 1, 0.5), lerp(k[1], 1, 0.5), lerp(k[2], 1, 0.5)); }
+  if (S.mode === 'white') { const k = kelvin(2000 + 4500 * S.tone); out.setRGB(lerp(k[0], 1, 0.5), lerp(k[1], 1, 0.5), lerp(k[2], 1, 0.38)); }
   else if (S.mode === 'color') out.setHSL(S.hue, 1, 0.55);
   else if (S.mode === 'multi') out.setHSL((PAL[i % PAL.length] + S.shift) % 1, 1, 0.55);
   else out.setHSL((0.86 + 0.44 * i / (N - 1) + S.shift) % 1, 1, 0.55);
   return out.convertSRGBToLinear();
 }
 function applyChain() {
-  const e = Math.pow(S.bright, 1.6), boost = S.mode === 'white' ? 1 : 1.35;
+  const e = Math.pow(S.bright, 1.6), white = S.mode === 'white';      // e: abgegebene Lichtmenge
+  const v = Math.sqrt(e);                        // sichtbare Helligkeit von Kugel, Schein und Lichtfleck: folgt dem Auge, nicht der Lichtmenge
   for (let i = 0; i < N; i++) {
     const b = bulbs[i], c = bulbColor(i, b.col);
-    if (e > 0.001) b.core.material.color.copy(c).lerp(WHITE, 0.55).multiplyScalar(0.25 + 3 * e);
-    else b.core.material.color.setRGB(0.05, 0.05, 0.055);
-    b.glow.material.color.copy(c); b.glow.material.opacity = Math.min(1, 1.2 * e * boost);
-    const s = 0.22 + 0.34 * Math.sqrt(e); b.glow.scale.set(s, s, 1);
-    b.pool.material.color.copy(c); b.pool.material.opacity = Math.min(1, 1.1 * e * boost);
-    b.mir.material.color.copy(c); b.mir.material.opacity = Math.min(1, 0.55 * e * boost); b.mir.scale.set(s * 0.7, s * 0.7, 1);
+    if (e > 0.001) b.core.material.color.copy(c).lerp(WHITE, white ? 0.25 + 0.2 * v : 0.08 + 0.1 * v).multiplyScalar(Math.min(1, 0.45 + 0.7 * v));
+    else b.core.material.color.setRGB(0.035, 0.035, 0.04);
+    b.glow.material.color.copy(c); b.glow.material.opacity = Math.min(1, 1.15 * v);
+    const s = 0.24 + 0.16 * v; b.glow.scale.set(s, s, 1);          // höchstens 0,40 m: der Schein wird nicht von der Decke abgeschnitten
+    b.pool.material.color.copy(c); b.pool.material.opacity = Math.min(1, 0.65 * v);
+    b.mir.material.color.copy(c); b.mir.material.opacity = Math.min(1, 1.1 * v); b.mir.scale.set(0.24, 0.24, 1);
   }
   chainLights.forEach((p, j) => {
     p.color.copy(bulbs[2 * j].col).add(bulbs[2 * j + 1].col).multiplyScalar(0.5);
-    p.intensity = 0.6 * e * boost;
+    p.intensity = 0.85 * e * (white ? 1 : 1.1);
   });
 }
 function applyLamps() {
   const on = S.lamps ? 1 : 0;
-  lampLights.forEach(p => { p.intensity = 1.0 * on; });
-  lampGlow.forEach(g => { g.material.opacity = 0.9 * on; });
+  lampLights.forEach(p => { p.intensity = 0.8 * on; });
+  lampGlow.forEach(g => { g.material.opacity = 0.4 * on; });
   M.lamp.emissive.copy(C(0xffe9c9)).multiplyScalar(1.6 * on);
 }
 function applyAll() { applySky(); applyChain(); applyLamps(); }
@@ -610,6 +627,9 @@ function moveTo(nx, nz) {
     if (d < rr && d > 1e-4) { p[0] = o[0] + dx / d * rr; p[1] = o[1] + dz / d * rr; }
   });
   p = inAreas(p[0], p[1]);
+  // Landet der Schritt trotzdem in einem Hindernis (Ecke zwischen Möbel und Wand oder zwischen zwei Möbeln), bleibt man stehen,
+  // statt Schritt für Schritt hineinzurutschen. Ausweichen quer dazu gleitet weiterhin am Hindernis entlang.
+  if (OBST.some(o => Math.hypot(p[0] - o[0], p[1] - o[1]) < o[2] + 0.218)) return;
   S.x = p[0]; S.z = p[1];
 }
 
@@ -646,35 +666,34 @@ function joyMove(e) {
   knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
 }
 function joyEnd(e) {
-  if (e.pointerId !== joy.id) return;
+  if (e && e.pointerId !== joy.id) return;       // ohne Ereignis: sicher loslassen (Seite verdeckt)
   joy.id = null; joy.x = joy.y = 0; knob.style.transform = '';
 }
 joyEl.addEventListener('pointerdown', e => {
-  if (joy.id !== null) return;
-  joy.id = e.pointerId;
+  joy.id = e.pointerId;                          // der neuste Finger übernimmt, so bleibt der Kreis nie tot
   try { joyEl.setPointerCapture(e.pointerId); } catch (err) {}
   const r = joyEl.getBoundingClientRect(); joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2;
-  joyMove(e); hideHint(); e.preventDefault();
+  joyMove(e); hideHint('hWalk'); e.preventDefault();
 });
 joyEl.addEventListener('pointermove', e => { if (e.pointerId === joy.id) joyMove(e); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => joyEl.addEventListener(n, joyEnd));
 
-let lookId = null, lx = 0, ly = 0;
+const look = {};                                 // Finger im Bild: Zeigernummer → letzte Stelle. Jeder Finger darf den Blick führen.
 canvas.addEventListener('pointerdown', e => {
-  if (lookId !== null) return;
-  lookId = e.pointerId; lx = e.clientX; ly = e.clientY;
+  look[e.pointerId] = [e.clientX, e.clientY];
   try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
-  hideHint();
 });
 canvas.addEventListener('pointermove', e => {
-  if (e.pointerId !== lookId) return;
+  const p = look[e.pointerId];
+  if (!p) return;
   const k = 0.0042 * camera.fov / 75;
-  S.yaw += (e.clientX - lx) * k;                 // wischen zieht die Szene mit, wie in Street View
-  S.pitch = clamp(S.pitch + (e.clientY - ly) * k, -1.25, 1.25);
-  lx = e.clientX; ly = e.clientY; lastLook = performance.now(); dirty = true;
+  S.yaw += (e.clientX - p[0]) * k;               // wischen zieht die Szene mit, wie in Street View
+  S.pitch = clamp(S.pitch + (e.clientY - p[1]) * k, -1.25, 1.25);
+  p[0] = e.clientX; p[1] = e.clientY; lastLook = performance.now(); dirty = true;
+  hideHint('hLook');
 });
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => canvas.addEventListener(n, e => { if (e.pointerId === lookId) lookId = null; }));
-canvas.addEventListener('contextmenu', e => e.preventDefault());
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => canvas.addEventListener(n, e => { delete look[e.pointerId]; }));
+document.addEventListener('contextmenu', e => e.preventDefault());   // langes Drücken öffnet nirgends ein Menü
 
 const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', KeyA: 'left', KeyD: 'right', ArrowLeft: 'tl', ArrowRight: 'tr', KeyQ: 'tl', KeyE: 'tr' };
 window.addEventListener('keydown', e => { const k = KEYMAP[e.code]; if (k && e.target.tagName !== 'INPUT') { keys[k] = 1; hideHint(); e.preventDefault(); } });
@@ -684,8 +703,13 @@ window.addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
 /* ---------- Bedienleiste ---------- */
 const hintEl = $('hint');
 let hintT = setTimeout(hideHint, 9000);
-function hideHint() { clearTimeout(hintT); hintEl.classList.add('gone'); }
+function hideHint(part) {                        // mit Angabe verschwindet nur die Zeile, die man gerade ausprobiert hat
+  if (part) { $(part).hidden = true; if (!$('hWalk').hidden || !$('hLook').hidden) return; }
+  clearTimeout(hintT); hintEl.classList.add('gone');
+}
 function nightName(t) { return t < 0.2 ? 'Abend' : t < 0.45 ? 'Dämmerung' : t < 0.8 ? 'Blaue Stunde' : 'Nacht'; }
+const HUES = [[12, 'Rot'], [42, 'Orange'], [68, 'Gelb'], [95, 'Hellgrün'], [150, 'Grün'], [188, 'Türkis'], [218, 'Hellblau'], [258, 'Blau'], [290, 'Violett'], [338, 'Pink'], [361, 'Rot']];
+function hueName(h) { const d = h % 1 * 360; return HUES.find(n => d < n[0])[1]; }   // Farbton als Wort statt in Grad
 function toneField() { return S.mode === 'white' ? 'tone' : S.mode === 'color' ? 'hue' : 'shift'; }
 function syncUI() {
   $('night').value = Math.round(S.night * 100); $('nightV').textContent = nightName(S.night);
@@ -693,7 +717,8 @@ function syncUI() {
   document.querySelectorAll('#modes .chip').forEach(b => { const on = b.dataset.mode === S.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   const tone = $('tone'); tone.value = Math.round(S[toneField()] * 100); tone.classList.toggle('hue', S.mode !== 'white');
   $('toneL').textContent = S.mode === 'white' ? 'Weisston' : S.mode === 'color' ? 'Farbton' : 'Farben';
-  $('toneV').textContent = S.mode === 'white' ? Math.round((2000 + 4500 * S.tone) / 50) * 50 + ' K' : S.mode === 'color' ? Math.round(S.hue * 360) + '°' : 'drehen';
+  $('toneV').textContent = S.mode === 'white' ? Math.round((2000 + 4500 * S.tone) / 50) * 50 + ' K' : S.mode === 'color' ? hueName(S.hue) : 'drehen';
+  ['night', 'bright', 'tone'].forEach(id => $(id).setAttribute('aria-valuetext', $(id + 'V').textContent));
   $('lamps').setAttribute('aria-pressed', S.lamps);
   $('fold').setAttribute('aria-expanded', S.open); $('rows').hidden = !S.open;
   document.documentElement.style.setProperty('--ph', $('panel').offsetHeight + 'px');
@@ -720,6 +745,16 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 250));
+canvas.addEventListener('webglcontextlost', e => {                    // Grafikspeicher weg, etwa nach langer Pause im Hintergrund
+  e.preventDefault(); hideHint();
+  $('load').innerHTML = '<div><b>Einen Moment</b>Das Bild wird neu aufgebaut. Bleibt es dunkel, lade die Seite neu.</div>';
+  $('load').classList.remove('gone');
+});
+canvas.addEventListener('webglcontextrestored', () => { $('load').classList.add('gone'); resize(); render(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { joyEnd(); for (const k in keys) keys[k] = 0; }   // nichts bleibt gedrückt
+  else { acc = 0; cnt = 0; dirty = true; }                               // frisch zeichnen; die Pause zählt nicht als Ruckeln
+});
 function render() {
   camera.position.set(S.x, EYE, S.z);
   camera.rotation.set(S.pitch, S.yaw, 0);
