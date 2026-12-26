@@ -2,14 +2,16 @@
 // S.scene über Uniforms; schieben am Regler übersetzt keinen Shader. Helligkeiten in cd/m².
 //   umgebung/himmel.js         Panorama, Umgebungslicht, Abdunkeln, zweiter Himmel für die Szene «tag»
 //   umgebung/himmelssicht.js   wie viel Himmel ein Ort sieht (Eingang aoNode aller Materialien)
-//   umgebung/gelaende.js       Boden, Strassen, Häuser, Bäume, Hügel, Kran
+//   umgebung/gelaende.js       Boden, Strassen, Häuser, Bäume, Hügel, Kran nach dem Lageplan; Dateien siehe dort
 import * as THREE from 'three/webgpu';
 import { attribute, uniform } from 'three/tsl';
 import { S, beiAenderung } from '../zustand.js';
 import { rng, smooth } from '../helfer.js';
 import * as himmel from './umgebung/himmel.js';
 import { berechne } from './umgebung/himmelssicht.js';
-import { baue, GRUND, KRAN, stufen } from './umgebung/gelaende.js';
+import { baue, KRAN, stufen } from './umgebung/gelaende.js';
+import { LAMPEN } from './umgebung/lampen.js';
+import { hoehe } from './umgebung/relief.js';
 
 const u = { sterne: uniform(0), stadt: uniform(0) };
 
@@ -36,11 +38,12 @@ function lampen() {                              // künstliches Licht draussen:
   u.sterne.value = an * 1.1 * smooth(0.5, 0.95, S.night);
   u.stadt.value = an * 1.6 * smooth(0.15, 0.6, S.night);
   stufen.fenster.value = an * 1.5 * smooth(0.15, 0.55, S.night);
-  stufen.strasse.value = an * 0.04 * smooth(0.3, 0.8, S.night);
+  stufen.strasse.value = an * 0.9 * smooth(0.3, 0.8, S.night);
+  stufen.himmel.value = 1 - an * 0.68 * smooth(0.35, 1, S.night);        // nachts sind Wände dunkler als der Himmel; himmel.js hält sein Licht für die Wohnung heller
 }
 
 // Das Warnlicht am Kran blinkt nur, solange es im Bild ist. Im Testmodus und bei «weniger Bewegung» leuchtet es ruhig.
-const blick = new THREE.Frustum(), M = new THREE.Matrix4();
+const blick = new THREE.Frustum(), M = new THREE.Matrix4(), ORT_KRAN = new THREE.Vector3(...KRAN);
 function blinke(ctx, dt) {
   if (ctx.still || ctx.reduziert || stufen.fenster.value === 0) { stufen.blink.value = 1; return; }
   uhr += dt;
@@ -48,7 +51,7 @@ function blinke(ctx, dt) {
   if (v === stufen.blink.value) return;
   const k = ctx.camera;
   blick.setFromProjectionMatrix(M.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse), k.coordinateSystem);
-  if (!blick.containsPoint(KRAN)) return;
+  if (!blick.containsPoint(ORT_KRAN)) return;
   stufen.blink.value = v; ctx.neuZeichnen();
 }
 
@@ -67,11 +70,10 @@ function lichtpunkte() {
     punkt(8 + Math.cos(w) * r * 1200, y * 1200, Math.sin(w) * r * 1200, 0.0013 + 0.0008 * h, h * (0.85 + 0.15 * k), h * 0.92, h * (1.1 - 0.25 * k), 1);
   }
   const lampe = (x, y, z, g = 0.0022) => { const k = 0.6 + R() * 0.5; punkt(x, y, z, g, k, k * 0.58, k * 0.26, 0); };
-  for (let x = -280; x < 290; x += 32) { lampe(x, GRUND + 6, 13.6); lampe(x + 9, GRUND + 6, 49.6); lampe(x + 4, GRUND + 6, -33.6); lampe(x + 20, GRUND + 6, -107.6); }
-  for (let z = -280; z < 290; z += 34) { lampe(26.6, GRUND + 6, z); lampe(-41.4, GRUND + 6, z + 11); }
+  LAMPEN.forEach(([x, y, z]) => lampe(x, y, z, Math.max(0.0022, 0.26 / Math.hypot(x - 8, z))));         // entlang der wirklichen Strassen und Wege; nahe sind 26 cm gross
   for (let i = 0; i < 90; i++) {                 // Höfe und Siedlungen am Hang; die meisten im Nordnordosten (yaw −11)
     const g = (i < 50 ? -11 + (R() - 0.5) * 22 : R() * 360) * Math.PI / 180, t = 0.04 + R() * 0.3, r = 300 + 520 * t;
-    lampe(8 - Math.sin(g) * r, GRUND + 2.5 + 44 * Math.pow(t, 1.15), -Math.cos(g) * r, 0.0013);
+    const x = 8 - Math.sin(g) * r, z = -Math.cos(g) * r; lampe(x, hoehe(x, z) + 2.5 + 44 * Math.pow(t, 1.15), z, 0.0013);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(art, 4)); geo.setIndex(idx);
