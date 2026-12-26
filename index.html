@@ -6,23 +6,23 @@
 <title>Balkon und Terrasse am Abend</title>
 <meta name="description" content="Balkon und Dachterrasse am Abend in 3D: selbst herumgehen oder dem Rundgang folgen. Lichterkette, Deckenlampen, Feuerschale und Laternen lassen sich live einstellen.">
 <meta name="theme-color" content="#070b16">
-<link rel="manifest" href="./b/12/manifest.webmanifest">
-<link rel="icon" href="./b/12/symbole/symbol.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./b/12/symbole/symbol-192.png">
-<link rel="stylesheet" href="./b/12/css/app.css">
+<link rel="manifest" href="./b/13/manifest.webmanifest">
+<link rel="icon" href="./b/13/symbole/symbol.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./b/13/symbole/symbol-192.png">
+<link rel="stylesheet" href="./b/13/css/app.css">
 <!-- Die vier grossen Dateien von Three.js gleich nebeneinander holen: Sonst entdeckt der Browser jede erst, wenn die vorige da ist. -->
-<link rel="modulepreload" href="./b/12/vendor/three/build/three.core.js">
-<link rel="modulepreload" href="./b/12/vendor/three/build/three.nodes.js">
-<link rel="modulepreload" href="./b/12/vendor/three/build/three.webgpu.js">
-<link rel="modulepreload" href="./b/12/vendor/three/build/three.tsl.js">
+<link rel="modulepreload" href="./b/13/vendor/three/build/three.core.js">
+<link rel="modulepreload" href="./b/13/vendor/three/build/three.nodes.js">
+<link rel="modulepreload" href="./b/13/vendor/three/build/three.webgpu.js">
+<link rel="modulepreload" href="./b/13/vendor/three/build/three.tsl.js">
 <!-- Three.js 0.188.0 liegt als Kopie im Repo (npm run vendor). Alle Adressen relativ: Die Seite läuft auch in einem Unterordner. -->
 <script type="importmap">
 {
   "imports": {
-    "three": "./b/12/vendor/three/build/three.webgpu.js",
-    "three/webgpu": "./b/12/vendor/three/build/three.webgpu.js",
-    "three/tsl": "./b/12/vendor/three/build/three.tsl.js",
-    "three/addons/": "./b/12/vendor/three/examples/jsm/"
+    "three": "./b/13/vendor/three/build/three.webgpu.js",
+    "three/webgpu": "./b/13/vendor/three/build/three.webgpu.js",
+    "three/tsl": "./b/13/vendor/three/build/three.tsl.js",
+    "three/addons/": "./b/13/vendor/three/examples/jsm/"
   }
 }
 </script>
@@ -105,7 +105,7 @@ function ladefehler() {                          // Ein Modul liess sich nicht l
   l.innerHTML = '<div><b>Das hat nicht geklappt</b>Die 3D-Szene liess sich nicht laden. Prüfe die Internetverbindung.<br><button type="button" class="chip on" style="margin-top:14px" onclick="location.reload()">Neu laden</button></div>';
 }
 </script>
-<script type="module" src="./b/12/js/main.js" onerror="ladefehler()"></script>
-<script src="./b/12/version.js"></script>
+<script type="module" src="./b/13/js/main.js" onerror="ladefehler()"></script>
+<script src="./b/13/version.js"></script>
 </body>
 </html>
