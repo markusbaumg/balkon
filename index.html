@@ -4,25 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Balkon und Terrasse am Abend</title>
-<meta name="description" content="Balkon und Dachterrasse am Abend in 3D: selbst herumgehen oder dem Rundgang folgen. Lichterkette, Deckenlampen, Feuerschale und Laternen lassen sich live einstellen.">
+<meta name="description" content="Balkon und Dachterrasse am Abend in 3D: selbst herumgehen oder dem Rundgang folgen. Lichterkette, Deckenlampen, Feuerschale, Laternen und Solarlichter lassen sich live einstellen.">
 <meta name="theme-color" content="#070b16">
-<link rel="manifest" href="./b/18/manifest.webmanifest">
-<link rel="icon" href="./b/18/symbole/symbol.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./b/18/symbole/symbol-192.png">
-<link rel="stylesheet" href="./b/18/css/app.css">
+<link rel="manifest" href="./b/19/manifest.webmanifest">
+<link rel="icon" href="./b/19/symbole/symbol.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./b/19/symbole/symbol-192.png">
+<link rel="stylesheet" href="./b/19/css/app.css">
 <!-- Die vier grossen Dateien von Three.js gleich nebeneinander holen: Sonst entdeckt der Browser jede erst, wenn die vorige da ist. -->
-<link rel="modulepreload" href="./b/18/vendor/three/build/three.core.js">
-<link rel="modulepreload" href="./b/18/vendor/three/build/three.nodes.js">
-<link rel="modulepreload" href="./b/18/vendor/three/build/three.webgpu.js">
-<link rel="modulepreload" href="./b/18/vendor/three/build/three.tsl.js">
+<link rel="modulepreload" href="./b/19/vendor/three/build/three.core.js">
+<link rel="modulepreload" href="./b/19/vendor/three/build/three.nodes.js">
+<link rel="modulepreload" href="./b/19/vendor/three/build/three.webgpu.js">
+<link rel="modulepreload" href="./b/19/vendor/three/build/three.tsl.js">
 <!-- Three.js 0.188.0 liegt als Kopie im Repo (npm run vendor). Alle Adressen relativ: Die Seite läuft auch in einem Unterordner. -->
 <script type="importmap">
 {
   "imports": {
-    "three": "./b/18/vendor/three/build/three.webgpu.js",
-    "three/webgpu": "./b/18/vendor/three/build/three.webgpu.js",
-    "three/tsl": "./b/18/vendor/three/build/three.tsl.js",
-    "three/addons/": "./b/18/vendor/three/examples/jsm/"
+    "three": "./b/19/vendor/three/build/three.webgpu.js",
+    "three/webgpu": "./b/19/vendor/three/build/three.webgpu.js",
+    "three/tsl": "./b/19/vendor/three/build/three.tsl.js",
+    "three/addons/": "./b/19/vendor/three/examples/jsm/"
   }
 }
 </script>
@@ -76,6 +76,7 @@
       <div class="wahl">
         <button id="fire" class="chip" type="button" aria-pressed="false">Feuerschale</button>
         <button id="lanterns" class="chip" type="button" aria-pressed="false">Laternen</button>
+        <button id="solar" class="chip" type="button" aria-pressed="false">Solarlichter</button>
       </div>
     </div>
     <div class="fach" data-fach="szenen" hidden>
@@ -91,6 +92,24 @@
         <button class="chip" type="button" data-stufe="foto">Foto</button>
       </div>
       <p id="stufeT"></p>
+      <div class="paar">
+        <div>
+          <div class="titel">Renderer</div>
+          <div id="renderer" class="wahl" role="group" aria-label="Renderer" aria-describedby="rendererT">
+            <button class="chip" type="button" data-renderer="webgpu">WebGPU</button>
+            <button class="chip" type="button" data-renderer="webgl2">WebGL 2</button>
+          </div>
+          <p id="rendererT"></p>
+        </div>
+        <div>
+          <div class="titel">Strahlen</div>
+          <div id="strahlen" class="wahl" role="group" aria-label="Strahlen" aria-describedby="strahlenT">
+            <button class="chip" type="button" data-strahlen="an">An</button>
+            <button class="chip" type="button" data-strahlen="aus">Aus</button>
+          </div>
+          <p id="strahlenT"></p>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -105,7 +124,7 @@ function ladefehler() {                          // Ein Modul liess sich nicht l
   l.innerHTML = '<div><b>Das hat nicht geklappt</b>Die 3D-Szene liess sich nicht laden. Prüfe die Internetverbindung.<br><button type="button" class="chip on" style="margin-top:14px" onclick="location.reload()">Neu laden</button></div>';
 }
 </script>
-<script type="module" src="./b/18/js/main.js" onerror="ladefehler()"></script>
-<script src="./b/18/version.js"></script>
+<script type="module" src="./b/19/js/main.js" onerror="ladefehler()"></script>
+<script src="./b/19/version.js"></script>
 </body>
 </html>
