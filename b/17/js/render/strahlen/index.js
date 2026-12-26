@@ -1,0 +1,36 @@
+// Strahlen: weiche Schatten aller Lampen und ein diffuser Abpraller. Voreinstellung (Entscheid 44).
+//   ?rt=0   aus: Gerechnet und nachgeladen wird nichts, die Shader der Materialien sind die ohne Strahlen
+//   ?rt=1   auch in der Qualität «niedrig», die sonst ohne bleibt
+// Das erste Bild wartet nicht auf sie. init() legt nur das Lesen in die Shader (lesen.js). Nach dem ersten Bild ruft main.js hole() für die
+// Dateien und lade() für die Shader ihrer Durchgänge; erst danach blendet einbau.js sie ein.
+//   ctx.strahlen = { zustand, an, vorBild() }
+//     zustand   'laedt', 'da' oder 'fehlt' (nicht geladen, es bleibt bei den gerechneten Schatten)
+//     an        true, solange die Materialien die Strahlen lesen
+import { baueLeser } from './lesen.js';
+
+const FRIST = 20000;                             // ms: Hängt eine Datei länger, geht es ohne Strahlen weiter
+let einbau = null, leser = null, modul = null;
+
+export function init(ctx) {
+  if (ctx.param.get('rt') === '0') return;
+  leser = baueLeser(ctx.renderer, ctx.camera, ctx.schatten.vor, ctx.schatten.puffer);
+  ctx.schatten.teile(leser);
+  ctx.strahlen = { zustand: 'laedt', get an() { return gelten(); }, vorBild() {} };
+}
+
+// Holt die Dateien; true, wenn sie da sind. Ohne Netz bleibt es bei den gerechneten Schatten.
+export async function hole(ctx) {
+  if (!leser) return false;
+  let uhr;
+  const frist = new Promise((_, nein) => { uhr = setTimeout(() => nein(new Error('keine Antwort')), FRIST); });
+  try { modul = await Promise.race([import('./einbau.js'), frist]); return true; }
+  catch (e) { ctx.strahlen.zustand = 'fehlt'; console.warn('Strahlen nicht geladen, es bleibt bei den gerechneten Schatten: ' + e.message); return false; }
+  finally { clearTimeout(uhr); }
+}
+// Übersetzt und meldet die Strahlen an. uebersetze: render/vorwaermen.js
+export async function lade(ctx, uebersetze) {
+  try { await modul.init(ctx, leser, uebersetze); } catch (e) { ctx.strahlen.zustand = 'fehlt'; throw e; }
+  einbau = modul;
+}
+export const gelten = () => !!leser && leser.u.quelle.value === 1;         // lesen die Materialien gerade die Strahlen?
+export function update(ctx, dt) { if (einbau) einbau.update(ctx, dt); }
