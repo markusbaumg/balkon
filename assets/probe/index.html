@@ -111,7 +111,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const Q = new URLSearchParams(location.search);
 const pick = (v, list, d) => list.indexOf(v) >= 0 ? v : d;
-const STAND = '2026-12-26', THREE_VERSION = '0.188.0';
+const STAND = '2026-12-26b', THREE_VERSION = '0.188.0';
 const STILL = Q.has('still');
 const MODE = pick(Q.get('r'), ['webgpu', 'webgl2', 'klassisch'], STILL ? 'webgl2' : 'webgpu');
 const LICHT = MODE === 'klassisch' ? 'standard' : pick(Q.get('licht'), ['dynamisch', 'standard', 'cluster'], 'dynamisch');
@@ -368,13 +368,18 @@ function draw() {
   else if (composer) composer.render();
   else pipeline.render();
 }
-let last = 0, hudT = 0, hudN = 0;
+let last = 0, hudT = 0, hudN = 0, freiUngueltig = false;
 const recent = [];
 function frame(now) {
   const dt = last ? now - last : 1000 / hz; last = now;
   S.t += Math.min(dt, 100) / 1000;
   place(S.t);
-  for (let k = 0; k < S.K; k++) draw();
+  for (let k = 0; k < S.K; k++) {
+    // Szenen-Pass und Bloom rendern in Three.js nur einmal je Bild. Für die Reserve-Messung zählt jeder weitere
+    // Durchgang als neues Bild, sonst würde nur das letzte Rechteck wiederholt und die Reserve viel zu hoch geschätzt.
+    if (k && pipeline && S.bloom) { const nf = renderer._nodes && renderer._nodes.nodeFrame; if (nf) nf.frameId++; else freiUngueltig = true; }
+    draw();
+  }
   if (collector) collector.push(dt);
   recent.push(dt); if (recent.length > 120) recent.shift();
   hudT += dt; hudN++;
@@ -423,7 +428,7 @@ async function messen() {
     }
     S.K = 1;
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-    schritte.push({ name: st.name, px: Math.round(size.x) + ' × ' + Math.round(size.y), fps: Math.round(base.fps), frei: (satt ? 'etwa ' : 'über ') + Math.round(frei), p95: +base.p95.toFixed(1) });
+    schritte.push({ name: st.name, px: Math.round(size.x) + ' × ' + Math.round(size.y), fps: Math.round(base.fps), frei: freiUngueltig ? 'nicht messbar' : (satt ? 'etwa ' : 'über ') + Math.round(frei), p95: +base.p95.toFixed(1) });
   }
   if (wake) { try { wake.release(); } catch (e) {} }
   if (gemeldet) return;
