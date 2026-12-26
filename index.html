@@ -5,15 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Balkon bei Nacht</title>
 <meta name="description" content="Begehbare 3D-Ansicht eines überdachten Balkons am Abend mit einer Lichterkette aus 20 Kugeln.">
-<link rel="stylesheet" href="./b/6/css/app.css">
+<meta name="theme-color" content="#070b16">
+<link rel="manifest" href="./b/7/manifest.webmanifest">
+<link rel="icon" href="./b/7/symbole/symbol.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./b/7/symbole/symbol-192.png">
+<link rel="stylesheet" href="./b/7/css/app.css">
 <!-- Three.js 0.188.0 liegt als Kopie im Repo (npm run vendor). Alle Adressen relativ: Die Seite läuft auch in einem Unterordner. -->
 <script type="importmap">
 {
   "imports": {
-    "three": "./b/6/vendor/three/build/three.webgpu.js",
-    "three/webgpu": "./b/6/vendor/three/build/three.webgpu.js",
-    "three/tsl": "./b/6/vendor/three/build/three.tsl.js",
-    "three/addons/": "./b/6/vendor/three/examples/jsm/"
+    "three": "./b/7/vendor/three/build/three.webgpu.js",
+    "three/webgpu": "./b/7/vendor/three/build/three.webgpu.js",
+    "three/tsl": "./b/7/vendor/three/build/three.tsl.js",
+    "three/addons/": "./b/7/vendor/three/examples/jsm/"
   }
 }
 </script>
@@ -24,41 +28,74 @@
   <div id="load"><div><b>Balkon bei Nacht</b>Die 3D-Szene wird aufgebaut.</div></div>
 </div>
 
-<div id="map" aria-hidden="true">
-  <span class="w">Ende</span><span class="k">Lichterkette</span><span class="e">Start</span>
-  <div id="track"><div id="lit"></div><div id="dot"></div></div>
+<!-- Grundriss oben links: klein als Anzeige, gross zum Antippen. Gezeichnet in assets/js/ui/karte.js. -->
+<div id="map">
+  <div id="plan"><div id="dot"></div><div id="ziel" hidden></div></div>
+  <button id="mapAuf" type="button" aria-label="Grundriss vergrössern"></button>
+  <div id="mapFuss"><span>Antippen und hingehen</span><button id="mapZu" type="button">Schliessen</button></div>
 </div>
 
 <div id="joy" role="application" aria-label="Steuerkreis zum Gehen"><div id="knob"></div></div>
 <button id="tour" type="button">Rundgang starten</button>
-<div id="hint"><div id="hWalk"><b>Gehen:</b> weissen Punkt schieben</div><div id="hLook"><b>Umschauen:</b> im Bild wischen</div></div>
+<div id="hint" class="gone"><div id="hWalk"><b>Gehen:</b> weissen Punkt schieben</div><div id="hLook"><b>Umschauen:</b> im Bild wischen</div></div>
+<div id="szene" class="gone" role="status"></div>
 
 <div id="panel">
   <div id="head">
-    <button id="fold" type="button" aria-expanded="true" aria-controls="rows" aria-label="Licht einstellen">Licht</button>
+    <button id="fold" type="button" aria-expanded="true" aria-controls="rows">Licht</button>
+    <button id="chain" class="chip" type="button" aria-pressed="true" aria-label="Lichterkette">Kette</button>
     <button id="lamps" class="chip" type="button" aria-pressed="false">Deckenlampen</button>
   </div>
   <div id="rows">
-    <label class="row" for="night"><span>Draussen</span><input id="night" type="range" min="0" max="100" step="1" value="65"><em id="nightV">Blaue Stunde</em></label>
-    <label class="row" for="bright"><span>Helligkeit</span><input id="bright" type="range" min="0" max="100" step="1" value="80"><em id="brightV">80 %</em></label>
-    <div id="modes" role="group" aria-label="Lichtfarbe der Kette">
-      <button class="chip on" type="button" data-mode="white">Weiss</button>
-      <button class="chip" type="button" data-mode="color">Farbe</button>
-      <button class="chip" type="button" data-mode="multi">Bunt</button>
-      <button class="chip" type="button" data-mode="grad">Verlauf</button>
+    <div id="tabs" role="group" aria-label="Bereich wählen">
+      <button type="button" data-fach="kette" aria-pressed="true">Kette</button>
+      <button type="button" data-fach="lampen" aria-pressed="false">Lampen</button>
+      <button type="button" data-fach="szenen" aria-pressed="false">Szenen</button>
+      <button type="button" data-fach="anzeige" aria-pressed="false">Anzeige</button>
     </div>
-    <label class="row" for="tone"><span id="toneL">Weisston</span><input id="tone" type="range" min="0" max="100" step="1" value="16"><em id="toneV">2700 K</em></label>
+    <div class="fach" data-fach="kette">
+      <label class="row" for="night"><span>Draussen</span><input id="night" type="range" min="0" max="100" step="1" value="65"><em id="nightV">Blaue Stunde</em></label>
+      <label class="row" for="bright"><span>Helligkeit</span><input id="bright" type="range" min="0" max="100" step="1" value="80"><em id="brightV">80 %</em></label>
+      <div id="modes" class="wahl" role="group" aria-label="Lichtfarbe der Kette">
+        <button class="chip on" type="button" data-mode="white">Weiss</button>
+        <button class="chip" type="button" data-mode="color">Farbe</button>
+        <button class="chip" type="button" data-mode="multi">Bunt</button>
+        <button class="chip" type="button" data-mode="grad">Verlauf</button>
+      </div>
+      <label class="row" for="tone"><span id="toneL">Weisston</span><input id="tone" type="range" min="0" max="100" step="1" value="16"><em id="toneV">2700 K</em></label>
+    </div>
+    <div class="fach" data-fach="lampen" hidden>
+      <div class="titel">Deckenlampen</div>
+      <label class="row" for="lampBright"><span>Helligkeit</span><input id="lampBright" type="range" min="0" max="100" step="1" value="100"><em id="lampBrightV">100 %</em></label>
+      <label class="row" for="lampTone"><span>Weisston</span><input id="lampTone" type="range" min="0" max="100" step="1" value="12"><em id="lampToneV">2700 K</em></label>
+      <div class="wahl">
+        <button id="fire" class="chip" type="button" aria-pressed="false">Feuerschale</button>
+        <button id="lanterns" class="chip" type="button" aria-pressed="false">Laternen</button>
+      </div>
+    </div>
+    <div class="fach" data-fach="szenen" hidden><div id="scenes"></div></div>
+    <div class="fach" data-fach="anzeige" hidden>
+      <div class="titel">Bildqualität</div>
+      <div id="quality" class="wahl" role="group" aria-label="Bildqualität">
+        <button class="chip" type="button" data-stufe="auto">Auto</button>
+        <button class="chip" type="button" data-stufe="niedrig">Niedrig</button>
+        <button class="chip" type="button" data-stufe="hoch">Hoch</button>
+        <button class="chip" type="button" data-stufe="foto">Foto</button>
+      </div>
+      <div class="wahl"><button id="fpsAn" class="chip" type="button" aria-pressed="false">Bildrate anzeigen</button></div>
+    </div>
   </div>
 </div>
 
 <div id="fps" aria-hidden="true" hidden></div>
+<div id="blende" aria-hidden="true"></div>
 
 <script>
 function ladefehler() {                          // Ein Modul liess sich nicht laden: main.js läuft dann gar nicht erst an
   document.getElementById('load').innerHTML = '<div><b>Das hat nicht geklappt</b>Die 3D-Szene liess sich nicht laden. Prüfe die Internetverbindung und lade die Seite neu.</div>';
 }
 </script>
-<script type="module" src="./b/6/js/main.js" onerror="ladefehler()"></script>
-<script src="./b/6/version.js"></script>
+<script type="module" src="./b/7/js/main.js" onerror="ladefehler()"></script>
+<script src="./b/7/version.js"></script>
 </body>
 </html>

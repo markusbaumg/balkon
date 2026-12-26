@@ -1,0 +1,81 @@
+// Lichtszenen: zwölf benannte Voreinstellungen in vier Gruppen, mit weichem Übergang und kurz eingeblendetem Namen.
+//   SZENEN                    die Tabelle, Reihenfolge wie in der Auswahl
+//   waehle(name)              setzt S.scene sofort, Schalter und Farbart ebenso, und blendet die Zahlen über DAUER Sekunden
+//   waehleVonHand(name)       dasselbe aus der Auswahl; der Rundgang wechselt die Szenen danach nicht mehr
+//   griffe                    zählt, wie oft jemand selbst Licht oder Szene gewählt hat
+//   vonHand(teil)             Griff zu einem Regler: setzt die Werte, speichert sie und stellt S.scene auf ''
+//   ctx.szenen = { SZENEN, waehle, vonHand }
+// Die Belichtung und den Himmel je Szene besorgt Spur A, sie liest nur S.scene.
+import { S, setze } from '../zustand.js';
+import { $ } from '../helfer.js';
+
+const DAUER = 1.5, NAME_MS = 2200;
+const OHNE_SPEICHERN = { merken: false };
+const WARM = 500 / 4300;                         // Deckenlampen 2700 K
+const ZAHLEN = ['night', 'bright', 'tone', 'hue', 'shift', 'lampBright', 'lampTone'];
+const KREIS = ['hue', 'shift'];                  // 0 und 1 sind dieselbe Farbe: den kürzeren Weg nehmen
+
+// Jede Szene nennt nur, was von der Grundstellung abweicht; gesetzt werden immer alle Werte.
+const GRUND = { night: 1, chainOn: true, bright: 0.8, mode: 'white', tone: 0.155, hue: 0.58, shift: 0, lamps: false, lampBright: 1, lampTone: WARM, fire: false, lanterns: false };
+const sz = (name, titel, gruppe, werte) => ({ name, titel, gruppe, werte: { ...GRUND, ...werte } });
+export const SZENEN = [
+  sz('tag', 'Tag', 'Tageszeiten', { night: 0, chainOn: false }),
+  sz('daemmerung', 'Dämmerung', 'Tageszeiten', { night: 0.3, bright: 0.65 }),
+  sz('blaue-stunde', 'Blaue Stunde', 'Tageszeiten', { night: 0.6 }),
+  sz('nacht', 'Nacht', 'Tageszeiten', { lanterns: true }),                                            // alles, was abends brennt: So liegt auch der Westteil nicht im Dunkeln
+  sz('warm-hell', 'Warm hell', 'Warmweiss', { night: 0.85, bright: 1 }),                       // 2700 K
+  sz('warm-gedimmt', 'Warm gedimmt', 'Warmweiss', { night: 0.85, bright: 0.4, tone: 0.045 }),  // 2200 K
+  sz('eine-farbe', 'Eine Farbe', 'Farben', { night: 0.9, mode: 'color' }),
+  sz('bunt', 'Bunt', 'Farben', { night: 0.9, mode: 'multi' }),
+  sz('verlauf', 'Verlauf', 'Farben', { night: 0.9, mode: 'grad' }),
+  sz('nur-deckenlampen', 'Deckenlampen', 'Weitere Lichter', { chainOn: false, lamps: true }),
+  sz('feuerschale', 'Feuerschale', 'Weitere Lichter', { chainOn: false, fire: true }),
+  sz('laternen', 'Laternen', 'Weitere Lichter', { chainOn: false, lanterns: true })
+];
+
+let still = false, blende = null, uhr = 0;       // blende: { t, werte: { night: { von, weg, ziel, zuletzt }, … } }
+
+export function init(ctx) {
+  still = ctx.still;
+  ctx.szenen = { SZENEN, waehle, vonHand };
+}
+
+export function waehle(name) {
+  const s = SZENEN.find(e => e.name === name);
+  if (!s) return false;
+  const sofort = { scene: name }, werte = {};
+  for (const k in s.werte) {
+    const ziel = s.werte[k], von = S[k];
+    if (still || !ZAHLEN.includes(k)) sofort[k] = ziel;
+    else if (ziel !== von) werte[k] = { von, ziel, weg: KREIS.includes(k) ? (ziel - von + 1.5) % 1 - 0.5 : ziel - von, zuletzt: von };
+  }
+  blende = Object.keys(werte).length ? { t: 0, werte } : null;
+  setze(sofort, OHNE_SPEICHERN);
+  zeigeName(s.titel);
+  return true;
+}
+
+export let griffe = 0;
+export function waehleVonHand(name) { griffe++; return waehle(name); }
+export function vonHand(teil) { griffe++; setze({ ...teil, scene: '' }); }
+
+export function update(dt) {
+  if (!blende || !dt) return;
+  blende.t += dt;
+  const u = Math.min(1, blende.t / DAUER), e = u * u * (3 - 2 * u), teil = {};
+  for (const k in blende.werte) {
+    const w = blende.werte[k];
+    if (S[k] !== w.zuletzt) { delete blende.werte[k]; continue; }         // jemand hat den Wert inzwischen selbst gesetzt: der gilt
+    teil[k] = w.zuletzt = u === 1 ? w.ziel : KREIS.includes(k) ? (w.von + w.weg * e + 1) % 1 : w.von + w.weg * e;
+  }
+  if (u === 1) blende = null;
+  setze(teil, OHNE_SPEICHERN);
+}
+
+function zeigeName(titel) {
+  if (still) return;
+  const el = $('szene');
+  el.textContent = titel; el.classList.remove('gone');
+  clearTimeout(uhr);
+  uhr = setTimeout(() => el.classList.add('gone'), NAME_MS);
+}

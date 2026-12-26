@@ -33,3 +33,12 @@ scene.environmentRotation.y = w;
 ```
 
 Beide Drehungen brauchen dasselbe Vorzeichen.
+
+## Was die App daraus macht
+
+`assets/js/szene/umgebung/himmel.js` verändert die Bilder beim Laden im Speicher, die Dateien bleiben unberührt:
+
+- Die untere Hälfte (Strasse, Felder) wird durch eine ruhige Bodenfarbe ersetzt: 15 % des Himmelslichts.
+- Je Bildspalte wird der Himmel über der Baumreihe der Aufnahme bis auf den Horizont heruntergezogen. Hügel und Häuser sind gebaut.
+- Die Sonne in `tag.hdr` ist auf das Zwölffache des Mittelwerts gekappt, damit das Bild mit halber Genauigkeit nicht überläuft.
+- Das Blau verliert rund ein Fünftel seiner Sättigung (Weissabgleich); die Glut am Westhorizont der blauen Stunde ist wärmer gefärbt als in der Aufnahme.
