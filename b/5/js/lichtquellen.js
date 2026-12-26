@@ -4,7 +4,7 @@
 //   farbe: linear (nicht sRGB), grösster Kanal höchstens 1. Lichtstärke einer Quelle in cd: lumen / 4π, mal farbe.
 //   lumen: schon mit dem Helligkeitsregler verrechnet. an: false heisst, die Quelle gibt nichts ab.
 // Anzahl und Reihenfolge sind fest, unabhängig vom Zustand.
-import { DIM, TER } from './masse.js';
+import { DIM, TER, ketteZ } from './masse.js';
 import { clamp, lerp } from './helfer.js';
 
 export const LM_KUGEL = 50;                      // Datenblatt der Kette (docs/LAMPEN.md)
@@ -45,7 +45,7 @@ export function quellen(S) {
   const liste = [], K = DIM.chain;
   const kugelLm = LM_KUGEL * abgabe(S.bright), ketteAn = S.chainOn && kugelLm > 0.01;
   for (let i = 0; i < K.n; i++) {
-    liste.push({ id: 'kugel-' + i, art: 'kugel', pos: [K.x0 + i * K.pitch, K.y, K.z], radius: K.r, lumen: kugelLm, farbe: kugelFarbe(S, i), an: ketteAn });
+    liste.push({ id: 'kugel-' + i, art: 'kugel', pos: [K.x0 + i * K.pitch, K.y, ketteZ(i)], radius: K.r, lumen: kugelLm, farbe: kugelFarbe(S, i), an: ketteAn });
   }
   const lampeLm = LM_LAMPE * abgabe(S.lampBright), lampeFarbe = weiss(lampeKelvin(S.lampTone));
   DIM.lampX.forEach((x, i) => {
