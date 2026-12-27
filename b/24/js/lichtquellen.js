@@ -27,7 +27,7 @@ const GRAD = Math.PI / 180, SONNE_AZIMUT = 26.3, SONNE_HOCH = 8.6;
 export const SONNE = {
   azimut: SONNE_AZIMUT,
   richtung: [-Math.cos(SONNE_HOCH * GRAD) * Math.cos(SONNE_AZIMUT * GRAD), Math.sin(SONNE_HOCH * GRAD), Math.cos(SONNE_HOCH * GRAD) * Math.sin(SONNE_AZIMUT * GRAD)],       // von der Terrasse zur Sonne, Länge 1
-  farbe: [1.95, 0.81, 0.1],                     // linear, Leuchtdichte 1
+  farbe: [2.2, 0.744, 0],                       // linear, Leuchtdichte 1. Am Bild gewählt (Entscheid 84): Die Westfront liegt damit gut halb zwischen dem früheren Ton (1.95, 0.81, 0.1) und Foto 12
   lux: 13000,                                    // quer zum Strahl
   scheibe: Math.tan(0.265 * GRAD)                // halber Durchmesser am Himmel: so weich wird ihr Schatten je Meter Abstand
 };

@@ -4,7 +4,7 @@
 // nur das Umgebungslicht, nie die Lampen. Das ist reine Geometrie; kein Lampenlicht ist gebacken.
 // Je Zelle vier Zahlen: a und ein Vektor b. Eine Fläche mit der Normalen n empfängt a + b · n, bezogen auf einen Himmel der Stärke 1.
 import * as THREE from 'three/webgpu';
-import { float, luminance, mix, normalWorldGeometry, positionWorld, select, smoothstep, texture3D, vec3 } from 'three/tsl';
+import { float, luminance, mix, normalWorldGeometry, positionWorld, renderGroup, select, smoothstep, texture3D, uniform, vec3 } from 'three/tsl';
 import { DIM } from '../../masse.js';
 import { BODEN, ausgleich, schatten, suedfarbe } from './himmel.js';
 
@@ -20,7 +20,22 @@ raster.minFilter = raster.magFilter = THREE.LinearFilter;
 raster.wrapS = raster.wrapT = raster.wrapR = THREE.ClampToEdgeWrapping;
 raster.unpackAlignment = 1; raster.needsUpdate = true;
 
-const punkt = positionWorld.add(normalWorldGeometry.mul(ABSTAND));
+// Rückseiten vor der Fassade (Schränke, Sofa, Kräuterwagen): Sie schauen auf Glas und Raum, im Raster steht dort das dichte Haus, und aus der Wohnung
+// gesehen waren sie schwarz. Nahe der Fassade zählt darum der Teil der Normalen, der zum Haus zeigt, nicht: Es gilt das Licht, das am Ort im Mittel
+// ankommt. Hinter der Leibung läuft das aus. Von aussen sieht man diese Seiten nicht, denn man steht weiter weg; nur steile Flächen zählen (steil), sonst
+// änderten sich die Rundungen von Öfen und Polstern. Im Spiegelbild der Scheiben bleibt alles, wie es war (hauptbild).
+// zumHaus, 0 bis 1: Dort gilt in render/lichterfeld.js auch mit Strahlen das einfache indirekte Licht, denn die Strahlen enden im Mauerwerk.
+const hauptbild = uniform(1).setGroup(renderGroup).onRenderUpdate(({ camera }) => camera.userData.ausschnitt ? 0 : 1);
+export const STEIL = [0.5, 0.9];                 // auch für render/schatten/verdeckung.js
+const steil = c => c.mul(smoothstep(...STEIL, c));
+const vorGlas = weg => smoothstep(-0.42, -0.3, weg).mul(smoothstep(0.3, 0.4, weg).oneMinus());               // weg: m vor der Fassade, negativ: dahinter
+const unterDach = smoothstep(2.35, DIM.H, positionWorld.y).oneMinus().mul(hauptbild);
+const nachOst = steil(normalWorldGeometry.x).mul(vorGlas(positionWorld.x.sub(DIM.aptX).negate())).mul(smoothstep(-0.6, -0.42, positionWorld.z).oneMinus()).mul(unterDach);
+const nachNord = steil(normalWorldGeometry.z.negate()).mul(vorGlas(positionWorld.z)).mul(smoothstep(DIM.aptX + 0.42, DIM.aptX + 0.6, positionWorld.x)).mul(unterDach);
+export const zumHaus = nachOst.add(nachNord);
+const richtung = normalWorldGeometry.add(vec3(nachOst.negate(), 0, nachNord));
+
+const punkt = positionWorld.add(richtung.mul(ABSTAND));
 const stelle = punkt.sub(vec3(...VON)).div(SCHRITT).add(0.5).div(vec3(...N));
 const wert = texture3D(raster, stelle).level(0);
 const voll = normalWorldGeometry.y.mul((1 - BODEN) / 2).add((1 + BODEN) / 2);
@@ -29,7 +44,7 @@ const voll = normalWorldGeometry.y.mul((1 - BODEN) / 2).add((1 + BODEN) / 2);
 const ueberDach = punkt.y.smoothstep(2.45, 2.75);
 // Was nach unten schaut (Decke), hellt die Kamera stärker auf: Es bekommt nur Licht vom Boden und stünde sonst fast schwarz über dem Bild.
 const hochzahl = schatten.mul(mix(1, schatten.sqrt(), normalWorldGeometry.y.negate().max(0)));
-export const offenheit = float(mix(wert.a.add(wert.rgb.dot(normalWorldGeometry)).div(voll).clamp(0.001, 1).pow(hochzahl), 1, ueberDach));
+export const offenheit = float(mix(wert.a.add(wert.rgb.dot(richtung)).div(voll).clamp(0.001, 1).pow(hochzahl), 1, ueberDach));
 
 // Das Umgebungslicht kommt aus der Himmelsrichtung der Fläche, als stünde sie im Freien. Unter dem Dach des Balkonstreifens stimmt das nicht: Die
 // tiefe Sonne im Westen reicht nur rund fünf Meter weit hinein, trotzdem bekam die Trennwand im Osten viermal so viel Licht wie die Südfassade, und

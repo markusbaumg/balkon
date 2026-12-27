@@ -8,7 +8,7 @@ import { rng } from '../helfer.js';
 import { flach, quellen, wirftSchatten } from '../lichtquellen.js';
 import { MAX_LICHTER } from './renderer.js';
 import { raum } from './lichterfeld.js';
-import { offenheit } from '../szene/umgebung/himmelssicht.js';
+import { offenheit, zumHaus } from '../szene/umgebung/himmelssicht.js';
 import { buntheit, gedaempft, gestaucht, leuchtet, neu } from './leuchten.js';
 import { imSpiegel } from './spiegel.js';
 import * as solar from './solar.js';
@@ -33,7 +33,7 @@ const vorrat = [];
 let kugeln, hauben, laternen, feuer, glut, liste;
 
 export async function init(ctx) {
-  raum.himmelssicht = offenheit;
+  raum.himmelssicht = offenheit; raum.zumHaus = zumHaus;
   liste = quellen(S);
   const nur = art => liste.filter(q => q.art === art), lampen3 = nur('deckenlampe');
   if (liste.length + lampen3.length + 1 > MAX_LICHTER) throw new Error('Mehr Lichtquellen als Vorrat: ' + (liste.length + lampen3.length + 1));      // die letzte ist die Sonne

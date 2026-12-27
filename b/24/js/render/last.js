@@ -135,11 +135,11 @@ export function baue({ dichte, fest = false, sonnenstufe = null, uhr = () => per
 
   // Eine andere Leiter. Hinein: gleiche Lage darauf suchen; was am Abend zu langsam war, ist es mit der Sonne erst recht. Hinaus: weiter, wo die gewöhnliche
   // Leiter stand. Dass die Abendsonne zu langsam war, sagt über die anderen Szenen nichts, sonst blieben sie danach minutenlang grob.
+  // Das gilt auch in «hoch» und «niedrig»: Ihre zwei Stufen haben mit und ohne Sonne dieselben Nummern, darum dort ohne Versatz.
   const wechsleLeiter = an => {
-    const auf = leiter(), hin = n => n < 0 ? -1 : n + SONNE_SPART;
+    const versatz = leiter() ? SONNE_SPART : 0, hin = n => n < 0 ? -1 : n + versatz;
     sonne = an; gut = 0; last.vergiss();
-    if (!auf) return;
-    if (an) { gewohnt = { gehen, zuLangsam, versuch, sperre, frist }; gehen = gehen ? gehen + SONNE_SPART : gemerkt; zuLangsam = Math.max(hin(zuLangsam), gemerkt - 1); versuch = hin(versuch); }
+    if (an) { gewohnt = { gehen, zuLangsam, versuch, sperre, frist }; gehen = gehen ? gehen + versatz : gemerkt; zuLangsam = Math.max(hin(zuLangsam), gemerkt - 1); versuch = hin(versuch); }
     else { gemerkt = Math.min(gehen, SONNE_SPART); ({ gehen, zuLangsam, versuch, sperre, frist } = gewohnt || { gehen: 0, zuLangsam: -1, versuch: -1, sperre: 0, frist: FRIST }); }
   };
 

@@ -9,6 +9,8 @@
 //   langsamste  Mittel des langsamsten Hundertstels der Bilder, mindestens eines
 //   unter30     Anteil der Bilder über GRENZE ms. Etwas mehr als 1000/30, weil die Zeitpunkte um einen Bruchteil schwanken:
 //               Genau 30 Bilder/s hält die Vorgabe ein.
+// Kommen die Strahlen erst nach der Frist dazu (render/strahlen), zählen die Bilder nicht, in denen sie übersetzt und eingeblendet werden; der Text
+// nennt ihre Zahl, und bei wie vielen der gezählten Bilder die Strahlen noch fehlten.
 // Der Text bleibt im Speicher (LETZTE): Wer die Seite vor dem Kopieren verlässt, findet ihn unter dem Ergebnis der nächsten Messung.
 // Das Ergebnis steht auch in SIM.messung, der Stand unterwegs in SIM.messlauf. Der Weg (ABSCHNITTE, ort) ist für die Prüfungen exportiert.
 import { S, STUFEN, setze } from './zustand.js';
@@ -16,6 +18,7 @@ import { AUGE } from './masse.js';
 import { bodenY } from './szene/stellvertreter.js';
 import { SZENEN, waehle } from './ui/szenen.js';
 import { DAUER } from './rundgang.js';
+import { lage } from './render/strahlen/index.js';
 
 const EINLAUF = 2, WECHSEL = 0.6, GEHEN = 9;     // s: vor der ersten Zählung, nach jedem Ortswechsel, je Abschnitt gezählt
 export const GRENZE = 34.3;                      // ms
@@ -86,6 +89,7 @@ async function starte(ctx) {
   // Erst mit SIM.ready hat main.js auch das Spiegelbild angemeldet; sind die Texturen schon da, wäre ctx.laedt vorher kurz leer
   while (!window.SIM.ready || ctx.laedt.size) { await Promise.all(ctx.laedt); await ctx.naechstesBild(); }
   start.fertig = performance.now() / 1000;
+  start.ohneStrahlen = !!ctx.strahlen && ctx.strahlen.zustand !== 'da';
   // Der Tageshimmel lädt sonst mitten im Lauf, im ganzen Rundgang (bench=lang) auch der der Abendsonne. Kommen sie nicht, beginnt die Messung nach 20 s trotzdem.
   if (ctx.himmelTag) { await Promise.race([Promise.all((art === 'lang' ? ['tag', 'abendsonne'] : ['tag']).map(n => ctx.himmelTag(n))).catch(() => {}), new Promise(r => setTimeout(r, 20000))]); await ctx.naechstesBild(); }
   geraet = await lies(ctx);
@@ -147,13 +151,16 @@ export function update(ctx) {
 }
 
 function nimm(ctx, runde, ms) {
-  if (art !== 'lang' && !zaehlt) { if (i || nr) wechsel = Math.max(wechsel, ms); return; }
+  const holtNach = !!ctx.strahlen && ctx.strahlen.holtNach;
+  if (art !== 'lang' && !zaehlt) { if ((i || nr) && !holtNach) wechsel = Math.max(wechsel, ms); return; }
   const name = teilName(), dichte = ctx.pixelRatio;
   let g = runde.teile.get(name);
-  if (!g) runde.teile.set(name, g = { ms: [], calls: 0, triangles: 0, dichte: [dichte, dichte], stand: 0, stufen: null, strahlen: 0 });
+  if (!g) runde.teile.set(name, g = { ms: [], calls: 0, triangles: 0, dichte: [dichte, dichte], stand: 0, stufen: null, strahlen: 0, fehlten: 0, ausgelassen: 0 });
   if (art === 'lang' && pose() === davor) { g.stand++; return; }          // steht: zählt nicht
+  if (holtNach) { g.ausgelassen++; return; }
   g.ms.push(ms);
   if (ctx.strahlen && ctx.strahlen.an) g.strahlen++;                  // Bilder mit Strahlen: Die Leiter kann sie unterwegs aufgeben
+  else if (['spaet', 'laedt'].includes(lage(ctx))) g.fehlten++;
   g.calls = Math.max(g.calls, ctx.bild.calls); g.triangles = Math.max(g.triangles, ctx.bild.triangles);
   g.dichte = [Math.min(g.dichte[0], dichte), Math.max(g.dichte[1], dichte)];
   if (ms > runde.langsam.ms) runde.langsam = { ms, wo: name };
@@ -198,7 +205,7 @@ function fasse(teile) {
   return {
     ...rechne(teile.flatMap(g => g.ms)), calls: Math.max(...teile.map(g => g.calls)), triangles: Math.max(...teile.map(g => g.triangles)),
     dichte: spanneVon(teile.map(g => g.dichte)), stufen: spanneVon(teile.map(g => g.stufen).filter(Boolean)),
-    strahlen: teile.reduce((s, g) => s + g.strahlen, 0)
+    ...Object.fromEntries(['strahlen', 'fehlten', 'ausgelassen'].map(k => [k, teile.reduce((s, g) => s + g[k], 0)]))
   };
 }
 const programme = ctx => ctx.renderer.info.memory.programs;
@@ -210,7 +217,7 @@ function werteAus(ctx, sekunden) {
   }));
   const m = {
     art, runden: fertig, szenen: fertig.flatMap(r => r.szenen), gesamt: fasse(runden.flatMap(alleBilder)), sekunden, pausen, groessen, wechsel, start: { ...start, neueShader: programme(ctx) - start.shader },
-    strahlenZustand: ctx.strahlen ? ctx.strahlen.zustand : 'aus', geraet, backend: ctx.backend, breite: ctx.canvas.width, hoehe: ctx.canvas.height, adresse: location.search || '?', wach: !!sperre, verlust: neuNachVerlust(),
+    strahlenZustand: ctx.strahlen ? ctx.strahlen.zustand : 'aus', verspaetung: ctx.strahlen && ctx.strahlen.verspaetung ? { ...ctx.strahlen.verspaetung } : null, geraet, backend: ctx.backend, breite: ctx.canvas.width, hoehe: ctx.canvas.height, adresse: location.search || '?', wach: !!sperre, verlust: neuNachVerlust(),
     zeit: new Date().toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }),
     ungueltig: navigator.webdriver ? 'automatischer Testlauf' : /swiftshader|llvmpipe|software/i.test(geraet.gpu) ? 'Grafik in Software gerechnet' : ''
   };
@@ -294,8 +301,9 @@ function werte(g) {
 }
 // Ob Strahlen liefen, sagt die Adresse nicht: Sie sind Voreinstellung, «niedrig» hat keine, und die Leiter gibt sie auf, wenn es ruckelt
 function strahlenText(m, g) {
-  if (!g.strahlen) return m.strahlenZustand === 'fehlt' ? 'Strahlen nicht geladen' : 'Strahlen aus';
-  return g.strahlen === g.bilder ? 'Strahlen ein' : 'Strahlen ein, aufgegeben bei ' + prozent(1 - g.strahlen / g.bilder) + ' der Bilder';
+  const weg = g.bilder - g.strahlen - g.fehlten;
+  if (!g.strahlen) return m.strahlenZustand === 'fehlt' ? 'Strahlen nicht geladen' : !g.fehlten ? 'Strahlen aus' : weg ? 'Strahlen zuerst noch nicht geladen, dann aufgegeben' : 'Strahlen noch nicht geladen';
+  return 'Strahlen ein' + (g.fehlten ? ', noch nicht geladen bei ' + prozent(g.fehlten / g.bilder) + ' der Bilder' : '') + (weg ? ', aufgegeben bei ' + prozent(weg / g.bilder) + ' der Bilder' : '');
 }
 function alsText(m) {
   const g = m.geraet, z = [], marke = m.ungueltig ? '[ungültig] ' : '';
@@ -306,11 +314,13 @@ function alsText(m) {
     z.push('');
     z.push('Qualität ' + r.quality + ', ' + strahlenText(m, r.gesamt) + ', in Bewegung:');
     z.push(marke + 'Gesamt: ' + werte(r.gesamt));
-    r.szenen.forEach(s => z.push(marke + s.name + ': ' + (s.bilder ? werte(s) : 'keine Bewegung')));
+    r.szenen.forEach(s => z.push(marke + s.name + ': ' + (s.bilder ? werte(s) : s.ausgelassen ? 'kein Bild gezählt, die Strahlen kamen dazu' : 'keine Bewegung')));
     z.push('Längstes Bild: ' + marke + zahl(r.langsam.ms, 0) + ' ms (' + (r.langsam.wo || 'keines') + '); Pixeldichte am Schluss ' + zahl(r.ende, 2) + (Number.isFinite(r.stufe) ? ', Laststufe ' + r.stufe : ''));
   });
   z.push('');
-  z.push('Start: erstes Bild nach ' + marke + zahl(m.start.erstesBild) + ' s, alles geladen nach ' + zahl(m.start.fertig) + ' s; ' + m.start.shader + ' Shader, im Lauf ' + m.start.neueShader + ' neue' + (m.start.verdeckt ? '; Seite war beim Laden verdeckt, die Startzeiten gelten nicht' : ''));
+  z.push('Start: erstes Bild nach ' + marke + zahl(m.start.erstesBild) + ' s, alles ' + (m.start.ohneStrahlen ? 'ausser den Strahlen ' : '') + 'geladen nach ' + zahl(m.start.fertig) + ' s; ' + m.start.shader + ' Shader, im Lauf ' + m.start.neueShader + ' neue' + (m.start.verdeckt ? '; Seite war beim Laden verdeckt, die Startzeiten gelten nicht' : ''));
+  const v = m.verspaetung;
+  if (v) z.push('Strahlen verspätet: ' + (m.strahlenZustand === 'fehlt' ? 'nicht geladen' : v.bereit ? 'bereit nach ' + zahl(v.bereit) + ' s, mit ' + v.programme + ' neuen Shadern' : v.beginn ? 'am Schluss noch in Vorbereitung' : v.dateien ? 'geladen, aber nicht gebraucht' : 'am Schluss noch nicht geladen') + '; ' + tausend(m.gesamt.ausgelassen) + ' Bilder dabei nicht gezählt');
   if (m.verlust) z.push('Achtung: Der Grafikspeicher ging kurz vorher verloren, die Seite hat neu geladen und die Messung neu begonnen.');
   if (m.art !== 'lang') z.push('Längstes Bild beim Ortswechsel: ' + marke + zahl(m.wechsel, 0) + ' ms');
   z.push('Lauf: ' + Math.round(m.sekunden) + ' s, ' + tausend(m.gesamt.bilder) + ' Bilder gezählt, ' + m.pausen + ' mal unterbrochen, ' + m.groessen + ' mal Bildschirm gedreht oder Grösse geändert, Bildschirm ' + (m.wach ? 'wach gehalten' : 'nicht wach gehalten'));

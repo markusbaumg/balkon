@@ -14,12 +14,13 @@ export const STRAHLEN = {
   an: 'Weiche Schatten, Licht prallt ab.',
   aus: 'Einfachere Schatten, spart Leistung.',
   laedt: 'Werden gerade vorbereitet.',
+  spaet: 'Laden noch, kommen von selbst.',
   pause: 'Machen Pause, sonst ruckelt es.',
   fehlt: 'Nicht geladen. Nochmals: «An»',
   niedrig: 'Ruhen in der Qualität «Niedrig».'
 };
 // In der Szene «Abendsonne» steht dort auch, woher der Schatten der Sonne kommt: aus der Schattenkarte, aus der geschlossenen Form oder gar nicht
-export const KURZ = { an: 'Licht prallt ab.', aus: 'Ausgeschaltet.', laedt: 'In Vorbereitung.', pause: 'Machen Pause.', fehlt: 'Nicht geladen.', niedrig: 'Aus («Niedrig»).' };
+export const KURZ = { an: 'Licht prallt ab.', aus: 'Ausgeschaltet.', laedt: 'In Vorbereitung.', spaet: 'Laden noch.', pause: 'Machen Pause.', fehlt: 'Nicht geladen.', niedrig: 'Aus («Niedrig»).' };
 export const SONNE = { karte: 'Sonne: genauer Schatten.', formel: 'Sonne: einfacher Schatten.', aus: 'Sonne: ohne Schatten.' };
 export const alleTexte = () => [...Object.values(STRAHLEN), ...Object.values(KURZ).flatMap(k => Object.values(SONNE).map(s => k + ' ' + s))];
 const sonnenweg = ctx => S.scene === 'abendsonne' ? ctx.sonne.weg : '';           // render/sonne.js

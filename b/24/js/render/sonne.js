@@ -12,8 +12,11 @@
 // Wer nicht im Vorpass steht (Halme, Laub, Geflecht) oder nicht durch die Hauptkamera gesehen wird (Spiegelbild), fragt am eigenen Ort: an(ort).
 // Gezeichnet und gelesen wird nur, solange die Sonne scheint; übersetzt ist alles vom Start an, ein Wechsel der Szene kostet keinen Shader.
 //   ctx.sonne = { weg, grund, licht, bild, scheint, zahlen, rechne(…), zeichneKarte(), info() }
-// Bewegt sich etwas, das Schatten wirft, ruft man danach ctx.sonne.zeichneKarte(). Für die Türflügel (ctx.fronttueren) geschieht das von selbst: einmal,
-// sobald sie stillstehen und die Sonne scheint, nicht in jedem Bild der Bewegung, denn die Karte kostet rund 204 000 Dreiecke.
+// Die Türflügel (ctx.fronttueren) und was an ihnen hängt stehen nicht in der Karte: Sie gehen in den Raum auf, und die Sonne kommt von aussen. Zu oder offen
+// fiele ihr Schatten in die Wohnung, dazu auf den Nachbarflügel und den Pfosten der Doppeltür. Das fehlt mit Absicht (Entscheid 83): An der Doppeltür
+// scheint die Sonne darum durch den geschlossenen Westflügel auf Pfosten und Ostflügel. Beschienen werden die Flügel wie alles andere.
+// Bewegt sich etwas anderes, das Schatten wirft, ruft man danach ctx.sonne.zeichneKarte(). Heute ruft das niemand. Es kostet 70 Aufrufe und rund 262 000
+// Dreiecke im nächsten Bild; schwere Ansichten liegen damit über der Grenze von 400 000. Also nie in jedem Bild einer Bewegung.
 import * as THREE from 'three/webgpu';
 import { Fn, If, Loop, abs, context, dot, float, floor, int, ivec2, max, min, mix, positionWorld, screenCoordinate, select, smoothstep, sqrt, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { DIM, TER } from '../masse.js';
@@ -103,9 +106,10 @@ function karte(ctx) {
     const t = performance.now(), szene = new THREE.Scene();
     ctx.scene.updateMatrixWorld(true);
     zahlen.netze = zahlen.dreiecke = 0;
+    const tueren = new Set(); ctx.fronttueren.forEach(t => t.gruppe.traverse(o => tueren.add(o)));
     const bereiche = new Map();                  // szene/zellen.js lässt je Kamera Teile weg; die Karte braucht alles
     ctx.scene.traverse(o => {
-      if (!o.isMesh || o.isInstancedMesh || !o.visible || glas.has(o) || Array.isArray(o.material) || o.material.transparent) return;
+      if (!o.isMesh || o.isInstancedMesh || !o.visible || glas.has(o) || tueren.has(o) || Array.isArray(o.material) || o.material.transparent) return;
       if (/^(gelaender|sedumbluete)/.test(o.material.name) || (o.material.lights === false && o.name !== 'gelaende')) return;
       const g = o.geometry, n = abbilder.get(o) || new THREE.Mesh(g, stoff), zahl = g.index ? g.index.count : g.attributes.position.count;
       n.matrixAutoUpdate = false; n.matrix.copy(o.matrixWorld); n.matrixWorld.copy(o.matrixWorld); n.frustumCulled = false;
@@ -193,6 +197,12 @@ function karte(ctx) {
 
 /* ---------- Aufbau ---------- */
 let bild = null, kam = null;
+
+// Die Karte gilt nicht mehr. Gezeichnet wird sie erst in folge(), also innerhalb eines Bilds: Zwischen zwei Bildern gerufen, fehlten ihre Dreiecke in
+// ctx.bild, denn Three.js beginnt mit jedem Bild neu zu zählen. Mehrere Rufe geben so auch nur eine Karte, und ohne Sonne wartet sie, bis sie scheint.
+let veraltet = false, neuZeichnen = null;        // neuZeichnen: nur auf dem Weg «karte» gesetzt
+export function zeichneKarte() { if (neuZeichnen) { veraltet = true; neuZeichnen(); } }
+
 export async function init(ctx, p) {
   kam = ctx.camera;
   const wunsch = ctx.param.get('sonne'), versagen = ctx.param.get('sonnenprobe');                     // sonnenprobe=falsch oder fehler: nur zum Prüfen des Ausweichens
@@ -207,6 +217,7 @@ export async function init(ctx, p) {
       k = null; weg = 'formel'; grund = e.message;
     }
   }
+  if (k) neuZeichnen = ctx.neuZeichnen;
   const { userData } = p;
   Object.assign(userData, { richtung: 0, radius: 0, kegel: 0, balkon: true, abprall: VERTEILT, sonne: true });       // ohne platz: Schattenpuffer und Strahlen übergehen sie
   p.position.set(...quelle.pos); p.color.setRGB(...SONNE.farbe); p.visible = false;
@@ -226,7 +237,7 @@ export async function init(ctx, p) {
     get scheint() { return u.scheint.value > 0; },
     bleche: p => blechsicht(p, BLECHE_FORMEL),   // für den Abpraller auf dem Weg «formel» (render/strahlen)
     grob: weg === 'aus' ? null : grob,
-    zeichneKarte() { if (k) { k.zeichne(); ctx.neuZeichnen(); } },
+    zeichneKarte,
     rechne: null,                                // setzt schatten/index.js über baue()
     // für SIM.info() und das Fach «Anzeige»
     info: () => ({ weg, grund, scheint: u.scheint.value > 0, lux: Math.round(sonnenlicht.lux), schritt: ctx.last.sonnenschritt(), proben: u.proben.value, schattenImSpiegel: u.spiegel.value > 0, karte: k ? { ...k.zahlen } : null })
@@ -265,19 +276,10 @@ export function baue(ctx, tief, sicht, uPunkt) {
   };
 }
 
-// Hat sich ein Türflügel bewegt, gilt die Karte nicht mehr. RUHE: so viele Bilder ohne Bewegung, bis sie neu entsteht
-const RUHE = 3;
-let winkel = 0, alt = 0;
-function folgeTueren(ctx) {
-  const w = ctx.fronttueren.reduce((a, t, i) => a + (i + 1) * t.gruppe.rotation.y, 0);
-  if (w !== winkel) { winkel = w; alt = ctx.still ? 1 : RUHE; }
-  if (alt && u.scheint.value) { if (--alt) ctx.neuZeichnen(); else ctx.sonne.zeichneKarte(); }
-}
-
 // Vor jedem Bild (render/licht.js): Stärke nach dem Himmel
 export function folge(p, ctx) {
   const lux = sonnenlicht.lux;
   p.visible = lux > 0; p.intensity = lux * FERN * FERN;
   u.scheint.value = lux > 0 ? 1 : 0; u.staerke.value.set(...SONNE.farbe).multiplyScalar(lux);
-  folgeTueren(ctx);
+  if (veraltet && lux > 0) { veraltet = false; ctx.sonne.karte.zeichne(); ctx.neuZeichnen(); }
 }
