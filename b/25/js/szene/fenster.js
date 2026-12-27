@@ -22,22 +22,29 @@ export function fensterfront(ctx, front, { s: [s0, s1], y: [y0, y1], glas: [g0, 
   // Flügelrahmen
   K(a, g0, unten, oben, -0.03, fluegel, R, f); K(g1, b, unten, oben, -0.03, fluegel, R, f);
   K(g0, g1, o, oben, -0.03, fluegel, R, f); K(g0, g1, unten, u, -0.03, fluegel, R, f);
-  pfosten.forEach(([l, r]) => {                  // Holme von 4 bis 7 cm, jeder zweite steht 12 mm vor; dazwischen dunkle Fugen
+  // Ein Pfosten zwischen zwei drehbaren Flügeln gehört zu dem ohne Griff, wenn dessen Band auf der anderen Seite sitzt: Er dreht mit ihm, und stehen beide
+  // offen, ist die Öffnung ganz frei. traeger[p] ist die Nummer dieses Felds, sonst −1: Der Pfosten steht fest.
+  const traeger = pfosten.map((_, p) => !drehbar[p] || !drehbar[p + 1] ? -1 : p !== tuer[0] && drehbar[p][1] === 'anfang' ? p : p + 1 !== tuer[0] && drehbar[p + 1][1] === 'ende' ? p + 1 : -1);
+  const holme = ([l, r], K) => {                 // Holme von 4 bis 7 cm, jeder zweite steht 12 mm vor; dazwischen dunkle Fugen
     const n = Math.max(2, Math.round((r - l) / 0.065)), q = (r - l) / n;
     for (let i = 0; i < n; i++) {
       K(l + i * q + (i ? 0.002 : 0), l + (i + 1) * q - (i < n - 1 ? 0.002 : 0), u, o, -0.02, fluegel + (i % 2 ? 0.008 : -0.004), R, f);
       if (i) K(l + i * q - 0.003, l + i * q + 0.003, u, o, -0.02, 0.016, D);
     }
-  });
+  };
+  pfosten.forEach((p, i) => { if (traeger[i] < 0) holme(p, K); });
   // Felder: Türflügel mit eigenem Rahmen, 1 cm hinter den Pfosten; dann rund um jedes Glas die Dichtung
-  const d = 0.007, t = 0.008, h = 0.040, z = 0.018, rand = [g0, ...pfosten.flat(), g1];
+  const d = 0.007, t = 0.008, h = 0.040, z = 0.018, g = 0.004, rand = [g0, ...pfosten.flat(), g1];
   const mitte = i => (pfosten[i][0] + pfosten[i][1]) / 2;
   let ab = g0;                                   // hier beginnt die nächste feste Scheibe
   for (let i = 0; i < rand.length / 2; i++) {
     let [l, r, p, q] = [rand[2 * i], rand[2 * i + 1], u, o], F = K, blatt = null;
     if (tuer.includes(i)) {
-      K(l, l + 0.004, p, q, -0.02, 0.010, D); K(r - 0.004, r, p, q, -0.02, 0.010, D); K(l, r, p, p + 0.004, -0.02, 0.010, D); K(l, r, q - 0.004, q, -0.02, 0.010, D);
-      l += 0.004; r -= 0.004; p += 0.004; q -= 0.004;
+      // Dichtung zwischen Flügel und Rahmen. Neben einem Pfosten, der mitdreht, sitzt sie an ihm und kommt weiter unten
+      if (!(traeger[i - 1] >= 0)) K(l, l + g, p, q, -0.02, 0.010, D);
+      if (!(traeger[i] >= 0)) K(r - g, r, p, q, -0.02, 0.010, D);
+      K(l, r, p, p + g, -0.02, 0.010, D); K(l, r, q - g, q, -0.02, 0.010, D);
+      l += g; r -= g; p += g; q -= g;
       if (drehbar[i]) {
         blatt = { teile: new THREE.Group(), id: drehbar[i][0], amEnde: drehbar[i][1] === 'ende', feld: [l, r], glas: [l + h / 2, r - h / 2, p + h / 2, q - h / 2] };
         F = front.quader(blatt.teile);
@@ -52,7 +59,20 @@ export function fensterfront(ctx, front, { s: [s0, s1], y: [y0, y1], glas: [g0, 
       l += h; r -= h; p += h; q -= h;
     }
     F(l, l + d, p, q, 0, t, D); F(r - d, r, p, q, 0, t, D); F(l + d, r - d, p, p + d, 0, t, D); F(l + d, r - d, q - d, q, 0, t, D);
-    if (blatt) tuerfluegel(ctx, front, blatt);
+    if (!blatt) continue;
+    const nr = traeger.indexOf(i);
+    if (nr >= 0) {                               // sein Pfosten samt Dichtung auf beiden Seiten: Um ihn liegt die freie Kante weiter aussen
+      const [v, w] = pfosten[nr];
+      blatt.mitten = mitten(blatt.teile);
+      holme([v, w], F);
+      F(v - g, v, u, o, -0.02, 0.010, D); F(w, w + g, u, o, -0.02, 0.010, D);
+      // Dichtung am Rahmen, wo sonst der Pfosten steht: zu sehen, sobald er weg ist, damit sie unten und oben über die ganze Öffnung durchläuft
+      const stueck = new THREE.Group(), L = front.quader(stueck);
+      L(v, w, u, u + g, -0.02, 0.010, D); L(v, w, o - g, o, -0.02, 0.010, D);
+      [blatt.leiste] = verschmelze(stueck);
+      blatt.feld = nr < i ? [v - g, blatt.feld[1]] : [blatt.feld[0], w + g];
+    }
+    tuerfluegel(ctx, front, blatt);
   }
   if (ab < g1) scheibe(ctx, front, front.gr, ab, g1, u, o);
   // Schwelle: helles Blech mit Tropfnase, darauf Laufschienen, soweit sie Platz haben
@@ -84,15 +104,25 @@ function scheibe(ctx, { ebene, ort, blick }, ziel, s0, s1, y0, y1) {
 // werden auf den letzten Bruchteil gerechnet wie der Bau daneben. Das zählt im Spiegelbild, das genau in der Glasebene beginnt.
 // Der Eintrag in ctx.fronttueren ist in docs/ARCHITEKTUR.md beschrieben. Die Gruppe hängt nicht am «bau», der ist verschmolzen und steht fest, sondern
 // ab haengeEin() an der Szene.
+// mitten: Three.js zeichnet nach der Mitte der Umkugel, das Nahe zuerst, und wo zwei Teile sich berühren, entscheidet diese Folge über einzelne Bildpunkte.
+// Mit dem Pfosten läge die Mitte woanders. Darum behält jedes Netz die Mitte, die es ohne ihn hätte, und die Kugel wird dafür grösser.
 const RUECKEN = -0.02;                           // t der Raumseite des Blatts
-function tuerfluegel(ctx, front, { teile, id, amEnde, feld: [l, r], glas }) {
+function mitten(teile) {                         // je Material die Mitte dessen, was bisher gebaut ist
+  const k = new Map();
+  teile.updateMatrixWorld(true);
+  teile.children.forEach(n => { if (!k.has(n.material)) k.set(n.material, new THREE.Box3()); k.get(n.material).expandByObject(n); });
+  return new Map([...k].map(([m, b]) => [m, b.getCenter(new THREE.Vector3())]));
+}
+function tuerfluegel(ctx, front, { teile, id, amEnde, feld: [l, r], glas, mitten = null, leiste = null }) {
   const gruppe = new THREE.Group(), [x, z] = front.ort(amEnde ? r : l, RUECKEN), sinn = amEnde ? -1 : 1;
   gruppe.name = teile.name = 'fluegel-' + id;
   const rahmen = verschmelze(teile), pane = scheibe(ctx, front, gruppe, ...glas);
+  if (mitten) rahmen.forEach(({ geometry: g, material }) => { g.computeBoundingSphere(); const k = g.boundingSphere, m = mitten.get(material); k.radius += k.center.distanceTo(m); k.center.copy(m); });
   rahmen.forEach(n => { n.position.set(-x, 0, -z); n.userData.fluegel = front.ebene; gruppe.add(n); });
   pane.position.x -= x; pane.position.z -= z;
   pane.userData.fluegel = front.ebene; pane.userData.winkel = 0;          // render/spiegel.js wählt danach das Material
   gruppe.position.set(x, 0, z);
+  if (leiste) { leiste.name = 'dichtung-' + id; leiste.visible = false; leiste.userData.ohneSpiegel = true; ctx.scene.add(leiste); }      // dreht nicht mit; zu steckt sie im Pfosten und fehlt überall
   gruppe.updateMatrixWorld(true);
   ctx.fronttueren.push({
     id, gruppe, dreh: [x, z], breite: r - l, sinn, glas: pane, rahmen,
@@ -100,6 +130,7 @@ function tuerfluegel(ctx, front, { teile, id, amEnde, feld: [l, r], glas }) {
       if (pane.userData.winkel === winkel) return;
       pane.userData.winkel = winkel;
       gruppe.rotation.y = sinn * winkel;
+      if (leiste) leiste.visible = winkel > 0;
       gruppe.updateMatrixWorld();                // sofort: Der Vorpass der Schatten läuft vor der Szene
       ctx.neuZeichnen();
     }

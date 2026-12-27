@@ -87,7 +87,7 @@ export function init(ctx) {
       const m = ctx.renderer.info.memory;
       return { ...ctx.bild, geometries: m.geometries, textures: m.textures, programme: m.programs, pixelRatio: ctx.pixelRatio, fov: ctx.camera.fov, backend: ctx.backend, fps: ctx.fps, belichtung: ctx.renderer.toneMappingExposure,
         renderer: { wunsch: S.renderer, adresse: ctx.param.get('r'), laeuft: laeuft(ctx), webgpu: ctx.webgpu },
-        strahlen: { wunsch: S.strahlen, adresse: ctx.param.get('rt'), lage: lage(ctx), gelten: gelten(), bereit: ctx.strahlen ? ctx.strahlen.zustand : '' },
+        strahlen: { wunsch: S.strahlen, adresse: ctx.param.get('rt'), lage: lage(ctx), gelten: gelten(), bereit: ctx.strahlen ? ctx.strahlen.zustand : '', verspaetung: ctx.strahlen && ctx.strahlen.verspaetung ? { ...ctx.strahlen.verspaetung } : null },
         sonne: ctx.sonne.info() };
     },
     fronttuer(id, grad) {

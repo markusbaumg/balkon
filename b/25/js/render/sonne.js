@@ -13,8 +13,8 @@
 // Gezeichnet und gelesen wird nur, solange die Sonne scheint; übersetzt ist alles vom Start an, ein Wechsel der Szene kostet keinen Shader.
 //   ctx.sonne = { weg, grund, licht, bild, scheint, zahlen, rechne(…), zeichneKarte(), info() }
 // Die Türflügel (ctx.fronttueren) und was an ihnen hängt stehen nicht in der Karte: Sie gehen in den Raum auf, und die Sonne kommt von aussen. Zu oder offen
-// fiele ihr Schatten in die Wohnung, dazu auf den Nachbarflügel und den Pfosten der Doppeltür. Das fehlt mit Absicht (Entscheid 83): An der Doppeltür
-// scheint die Sonne darum durch den geschlossenen Westflügel auf Pfosten und Ostflügel. Beschienen werden die Flügel wie alles andere.
+// fiele ihr Schatten in die Wohnung, dazu auf den Nachbarflügel samt dem mittleren Stab der Doppeltür. Das fehlt mit Absicht (Entscheid 83): An der Doppeltür
+// scheint die Sonne darum durch den geschlossenen Westflügel auf den Ostflügel und seinen Stab. Beschienen werden die Flügel wie alles andere.
 // Bewegt sich etwas anderes, das Schatten wirft, ruft man danach ctx.sonne.zeichneKarte(). Heute ruft das niemand. Es kostet 70 Aufrufe und rund 262 000
 // Dreiecke im nächsten Bild; schwere Ansichten liegen damit über der Grenze von 400 000. Also nie in jedem Bild einer Bewegung.
 import * as THREE from 'three/webgpu';

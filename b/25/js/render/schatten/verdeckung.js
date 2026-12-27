@@ -5,6 +5,7 @@
 // Herleitung: docs/r188/ersatzweg.md, Halbschatten und Vergleich mit Zufallsstrahlen: docs/spuren/s-schatten.md. Läuft auf WebGL 2 und WebGPU: nur Uniform-Felder und zwei kleine RGBA8-Texturen, gelesen mit textureLoad.
 import * as THREE from 'three/webgpu';
 import { Fn, If, Loop, Break, abs, clamp, cross, dot, float, int, inverseSqrt, ivec2, length, max, min, mix, select, smoothstep, sqrt, step, texture, uniformArray, vec2, vec3, vec4 } from 'three/tsl';
+import { GLAS, STEIL } from '../../szene/umgebung/himmelssicht.js';
 import { MIN, UNTER_DECKE, ZELLE, baueRaster, huelle } from './raster.js';
 
 export const MAX_STELLVERTRETER = 40;
@@ -155,11 +156,21 @@ export function baueVerdeckung(liste, quellen) {
 
   // Die Leibungen der Fenster und Türen liegen im Quader «haus», und wer in einem Stellvertreter steckt, dem verdeckt er nichts. Der Boden würde
   // darum an der Fassadenlinie auf einen Schlag heller. Punkte bis LEIBUNG hinter der Fassade zählen deshalb wie Punkte unmittelbar davor.
-  const haus = liste.findIndex(o => o.name === 'haus'), LEIBUNG = 0.31, VOR = 0.002;
+  // Und was zum Haus hin schaut (Rückseiten von Schränken, Sofa, Kräuterwagen), sieht dort Glas und Raum, keine dichte Wand: Vom Glas bis RUECKEN vor der Fassade
+  // fällt der Anteil der Normalen zum Haus hin weg. Eine solche Fläche steht damit so frei wie der Boden daneben. Von aussen sieht man sie nie: Man steht weiter weg.
+  const haus = liste.findIndex(o => o.name === 'haus'), LEIBUNG = 0.31, VOR = 0.002, RUECKEN = [0.3, 0.4];
+  const ohne = (zumHaus, vor) => smoothstep(...STEIL, zumHaus).mul(smoothstep(...GLAS, vor)).mul(smoothstep(...RUECKEN, vor).oneMinus());
   const nahe = (k, p, n) => {
     const a4 = uA.element(k).toVar(), a = a4.xyz.toVar(), b = uB.element(k).toVar(), P = p.toVar(), N = n.toVar();
-    If(k.equal(int(haus)).and(p.x.greaterThan(a.x)).and(p.z.lessThan(b.z)).and(p.y.lessThan(b.y)), () => {
-      If(p.z.greaterThan(b.z.sub(LEIBUNG)), () => { P.z.assign(b.z.add(VOR)); }).ElseIf(p.x.lessThan(a.x.add(LEIBUNG)), () => { P.x.assign(a.x.sub(VOR)); });
+    If(k.equal(int(haus)).and(p.y.lessThan(b.y)), () => {
+      const sued = p.z.sub(b.z).toVar(), west = a.x.sub(p.x).toVar();     // so weit vor der Fassade, negativ: dahinter
+      If(west.lessThan(0).and(sued.greaterThan(-LEIBUNG)).and(sued.lessThan(RUECKEN[1])), () => {
+        If(sued.lessThan(0), () => { P.z.assign(b.z.add(VOR)); });
+        N.z.subAssign(n.z.mul(ohne(n.z.negate(), sued)));
+      }).ElseIf(sued.lessThan(0).and(west.greaterThan(-LEIBUNG)).and(west.lessThan(RUECKEN[1])), () => {
+        If(west.lessThan(0), () => { P.x.assign(a.x.sub(VOR)); });
+        N.x.subAssign(n.x.mul(ohne(n.x, west)));
+      });
     });
     const aussen = saum(abstand(P, a4, b), b.w).toVar();
     If(b.w.greaterThan(0.95), () => {             // Zylinder: Quader gleicher Grundfläche, dem Punkt zugedreht; so verdeckt er sich nicht selbst

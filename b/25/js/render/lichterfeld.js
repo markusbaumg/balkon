@@ -33,7 +33,7 @@ const ort = new THREE.Vector3();
 export const abfall = (d2, r) => float(1).div(d2.add(r.mul(r)).max(0.01));
 
 // Himmelssicht am Ort (szene/umgebung/himmelssicht.js), gesetzt von render/licht.js: 1 im Freien, gegen 0 in der Ecke unter dem Dach
-export const raum = { himmelssicht: null, sonne: null };             // sonne(ort): grobe Sicht auf die Sonne, gesetzt von render/licht.js
+export const raum = { himmelssicht: null, zumHaus: null, sonne: null };             // zumHaus: Rückseite dicht vor der Fassade; die Strahlen finden dort nur Mauerwerk, es bleibt das einfache indirekte Licht. sonne(ort): grobe Sicht auf die Sonne, gesetzt von render/licht.js
 const sonnenTeil = uniform(1).onObjectUpdate(({ material }) => material && material.userData.sonnenTeil !== undefined ? material.userData.sonnenTeil : 1);
 const HALB = 4;                                  // m²: So breit verteilt sich das zurückgeworfene Licht (rund 2 m, die Tiefe des Balkons)
 const IM_FREIEN = 0.1;                           // Rest vom Boden, wo der Raum offen ist
@@ -100,7 +100,7 @@ class LampenNode extends THREE.Node {
     });
     const dicht = raum.himmelssicht ? smoothstep(0.15, 0.75, float(1).sub(raum.himmelssicht)) : float(1);
     zurueck.mulAssign(mix(IM_FREIEN, 1, dicht).mul(ao || 1).mul(diffuseContribution).div(Math.PI));
-    if (abprall) zurueck.assign(mix(zurueck, vec3(abprall).mul(diffuseContribution), an));
+    if (abprall) zurueck.assign(mix(zurueck, vec3(abprall).mul(diffuseContribution), raum.zumHaus ? an.mul(raum.zumHaus.oneMinus()) : an));
     reflectedLight.directDiffuse.addAssign(streu.add(zurueck));
     reflectedLight.directSpecular.addAssign(glanz);
   }

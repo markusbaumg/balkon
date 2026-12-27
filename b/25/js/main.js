@@ -153,7 +153,8 @@ async function start() {
     return arbeit.finally(ende);
   };
   const geholt = strahlen.hole(ctx);
-  ctx.warteAuf(waerme(vorwaermen.spiegel(ctx)).then(() => geholt).then(da => da && waerme(strahlen.lade(ctx, vorwaermen.strahlen))));
+  const strahle = () => waerme(strahlen.lade(ctx, vorwaermen.strahlen));
+  ctx.warteAuf(waerme(vorwaermen.spiegel(ctx)).catch(e => console.error(e)).then(() => geholt).then(da => da ? strahle() : strahlen.spaeter(strahle)));      // zu spät: Der Start ist zu Ende, sie kommen von selbst dazu
   window.SIM.ready = true;
 }
 start().catch(e => {
