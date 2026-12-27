@@ -37,7 +37,9 @@ export const offenheit = float(mix(wert.a.add(wert.rgb.dot(normalWorldGeometry))
 // eigenen Richtung ist, sagt schon die Himmelssicht. Sitzplatz, Westfront und alles Waagrechte bleiben unberührt.
 const n2 = normalWorldGeometry.mul(normalWorldGeometry);
 const seite = n2.x.mul(select(normalWorldGeometry.x.lessThan(0), ausgleich.x, ausgleich.y)).add(n2.z.mul(select(normalWorldGeometry.z.greaterThan(0), ausgleich.z, ausgleich.w))).add(n2.y);
-const streifen = smoothstep(DIM.roofX + 0.3, DIM.aptX + 0.4, positionWorld.x).mul(smoothstep(-0.32, -0.28, positionWorld.z)).mul(smoothstep(DIM.slabZ, DIM.slabZ - 0.2, positionWorld.z)).mul(ueberDach.oneMinus());
+// Hinter der Südfassade der Wohnung läuft der Streifen weich bis 1,1 m in den Raum aus: Ein geöffneter Türflügel bekäme sonst nahe am Band einen
+// senkrechten Helligkeitssprung (Entscheid 81). Westlich der Hauskante bleibt die scharfe Grenze, damit der Sitzplatz aussieht wie zuvor.
+const streifen = smoothstep(DIM.roofX + 0.3, DIM.aptX + 0.4, positionWorld.x).mul(mix(smoothstep(-0.32, -0.28, positionWorld.z), smoothstep(-1.1, -0.28, positionWorld.z), smoothstep(DIM.aptX + 0.05, DIM.aptX + 0.35, positionWorld.x))).mul(smoothstep(DIM.slabZ, DIM.slabZ - 0.2, positionWorld.z)).mul(ueberDach.oneMinus());
 export const himmelssicht = offenheit.mul(mix(1, seite, streifen));
 // Auch die Farbe der tiefen Sonne kommt dort nicht an: Der graue Putz im Osten sähe sonst gelblich aus. knoten: Umgebungslicht (scene.environmentNode)
 export const entfaerbt = knoten => mix(knoten.rgb, luminance(knoten.rgb).mul(suedfarbe), streifen.mul(ENTFAERBT));

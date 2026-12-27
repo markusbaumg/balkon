@@ -8,6 +8,7 @@
 //     dort die vordere Grenze des Blickfelds.
 // Neue Netze der Gruppen «bau» und «moebel» kommen von selbst dazu, die Papierkugeln der Girlande auch. Bewegt sich ein Netz, gehört es nicht hierher (userData.einzeln).
 import * as THREE from 'three/webgpu';
+import { haengeEin } from './fenster.js';
 
 const ZELLE = 1.5;                               // m, Länge einer Zelle entlang des Balkons (x) und der Terrasse (z)
 const GROSS = 4;                                 // m: längere Dreiecke (Böden, Wände, Handläufe) bekommen eigene Zellen
@@ -176,4 +177,5 @@ export function init(ctx) {
   leuchtkoerper(kugeln, [[16, 10], [12, 8]]);
   [kuppeln, laternen, feuer, glut].forEach(o => leuchtkoerper(o));
   if (ctx.schatten) ctx.schatten.vor.scene.children.forEach(aufteilen);   // die Stücke des Vorpasses (render/schatten/index.js)
+  haengeEin(ctx);                                // zuletzt die Türflügel: Sie drehen sich und gehören in keine Zelle
 }

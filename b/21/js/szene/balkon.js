@@ -16,6 +16,7 @@ bau.name = 'bau';
 export function init(ctx) {
   const gr = bau;
   ctx.scene.add(gr);
+  ctx.fronttueren = [];                          // drehbare Türflügel, gefüllt von fensterfront() hier und in terrasse.js
   const B = (x0, x1, y0, y1, z0, z1, name, fase, kanten) => quader(gr, x0, x1, y0, y1, z0, z1, mat(name), fase, kanten);
 
   boden(gr, B);
@@ -77,6 +78,9 @@ export const WAND_OBEN = DIM.H + 0.02;
 const LAPPEN = 0.002;                            // so weit greifen Sturz und Wandstücke ineinander: Stossen sie nur aneinander, blitzt es dazwischen hell durch
 const TROPF = 0.006;                             // der Betonsockel springt so weit zurück, darüber sitzt ein schmales Tropfprofil (Foto 03)
 
+// Türflügel der Südfront, die sich drehen lassen, je Fenster: Feld → [id, Kante der Bänder]. Vor der Tür von Fenster 2 steht ein Stuhl, sie bleibt zu (Entscheid 70)
+const DREHBAR = [{ 1: ['sued-1-west', 'anfang'], 2: ['sued-1-ost', 'ende'] }, {}, { 0: ['sued-3', 'anfang'] }];
+
 function suedfassade(ctx, gr, B) {
   const { len: L, H, winH: top, glasZ: GZ, sockel: SO, socket, socket2 } = DIM, hinten = -0.30, n = DIM.wall.length;
   DIM.wall.forEach(([a, b], i) => {              // Putzkanten an den Leibungen und an der Hausecke rund
@@ -94,13 +98,13 @@ function suedfassade(ctx, gr, B) {
   B(DIM.roofOst - 0.015, DIM.roofOst - 0.005, DIM.rinneY, DIM.railY + 0.02, E, DIM.railZ, 'stahl');                      // im Spalt zum Geländer: dunkles Blech, davor ein Stab (Foto w17)
   stab(gr, [L + 0.05, DIM.rinneY, E + 0.05], [L + 0.05, DIM.railY + 0.02, E + 0.05], 0.006, mat('verzinkt'), 5);
   B(DIM.aptX + 0.015, L, top + 0.013, WAND_OBEN - 0.001, hinten, -0.013, 'putz');
+  const front = { ebene: 'sued', gr, blick: 0, ort: (s, t) => [s, GZ + t], quader: ziel => (s0, s1, y0, y1, t0, t1, name, fase) => quader(ziel, s0, s1, y0, y1, GZ + t0, GZ + t1, mat(name), fase) };
   DIM.win.forEach(([a, b, pfosten], i) => {
     const [l0, l1] = DIM.licht[i], u = 0.09, o = top - 0.07;
     B(a - LAPPEN, b + LAPPEN, top, WAND_OBEN, hinten, 0, 'putz', 0.012, ['y0z1']);                        // Sturz
     B(a, b, 0, 0.018, hinten, GZ + 0.055, 'rahmen');                      // Schwelle hinten in der Leibung, darauf das Blech aus fenster.js
-    fensterfront((s0, s1, y0, y1, t0, t1, name, fase) => B(s0, s1, y0, y1, GZ + t0, GZ + t1, name, fase),
-      { s: [a, b], y: [0.03, top], glas: [l0, l1, u, o], pfosten, tuer: DIM.tuer[i], blech: 0.060, fuss: 0, stange: i ? null : (pfosten[0][0] + pfosten[0][1]) / 2 });
-    scheibe(ctx, gr, l0, l1, u, o, GZ);
+    fensterfront(ctx, front,
+      { s: [a, b], y: [0.03, top], glas: [l0, l1, u, o], pfosten, tuer: DIM.tuer[i], drehbar: DREHBAR[i], blech: 0.060, fuss: 0, stange: i ? null : (pfosten[0][0] + pfosten[0][1]) / 2 });
   });
   // Dunkler Raum hinter dem Glas; zu sehen, sobald das Glas durchsichtig ist
   raum(gr, DIM.aptX + 0.3, L, 0.01, H - 0.01, -3.2, hinten, 'z1');
@@ -113,13 +117,6 @@ export function gruppeAn(gr, x, y, z, dreh) {    // Blick in +z bei dreh = 0
   g.position.set(x, y, z); g.rotation.y = dreh;
   gr.add(g);
   return g;
-}
-function scheibe(ctx, gr, x0, x1, y0, y1, z) {
-  const g = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), mat('glas'));
-  g.position.set((x0 + x1) / 2, (y0 + y1) / 2, z);
-  g.name = 'glas-sued'; g.userData.einzeln = true;                        // bleibt ein eigenes Netz: render/spiegel.js greift darauf zu
-  gr.add(g);
-  ctx.glas.push({ mesh: g, ebene: 'sued' });
 }
 // Steckdose 8 × 8 cm: Platte mit vier Schrauben und runder Dose; mit Klappdeckel für die untere (Foto 03)
 export function dose(g, klappe = false) {

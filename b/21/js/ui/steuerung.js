@@ -65,7 +65,7 @@ export function update(ctx, dt) {
 let gang = null;                                 // { punkte, ziel, tempo, steckt }
 function gehe(ctx, dt) {
   let dx = gang.punkte[0][0] - S.x, dz = gang.punkte[0][1] - S.z, d = Math.hypot(dx, dz);
-  if (d < 0.06) {
+  if (d < 0.02) {
     gang.punkte.shift();
     if (!gang.punkte.length) { gang = null; return; }
     dx = gang.punkte[0][0] - S.x; dz = gang.punkte[0][1] - S.z; d = Math.hypot(dx, dz) || 1e-6;

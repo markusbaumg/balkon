@@ -211,13 +211,8 @@ function westfassade(ctx, gr, B) {                 // SO: Oberkante des Sockels,
   boden.netz(gr, mat('pflaster')); B(A - 0.01, GX - 0.05, 0, y - 0.010, t0, t1, 'beton');
   B(GX - 0.062, GX - 0.045, y - 0.01, u - 0.020, t0, t1, 'edelstahl');
   const g0 = [l0, l1, u + 0.06, o - 0.07];
-  const K = (s0, s1, y0, y1, d0, d1, name, fase) => B(GX - d1, GX - d0, y0, y1, s0, s1, name, fase);
-  fensterfront(K, { s: [t0, t1], y: [u, o], glas: g0, pfosten: [pfosten], tuer: [0], blech: 0.060, fuss: y, stange: t0 + 0.050 });
-  const g = new THREE.Mesh(new THREE.PlaneGeometry(g0[1] - g0[0], g0[3] - g0[2]), mat('glas'));
-  g.rotation.y = -Math.PI / 2; g.position.set(GX, (g0[2] + g0[3]) / 2, (l0 + l1) / 2);
-  g.name = 'glas-west'; g.userData.einzeln = true;                        // bleibt ein eigenes Netz: render/spiegel.js greift darauf zu
-  gr.add(g);
-  ctx.glas.push({ mesh: g, ebene: 'west' });
+  const front = { ebene: 'west', gr, blick: -Math.PI / 2, ort: (s, t) => [GX - t, s], quader: ziel => (s0, s1, y0, y1, d0, d1, name, fase) => quader(ziel, GX - d1, GX - d0, y0, y1, s0, s1, mat(name), fase) };
+  fensterfront(ctx, front, { s: [t0, t1], y: [u, o], glas: g0, pfosten: [pfosten], tuer: [0], drehbar: { 0: ['terrassentuer', 'anfang'] }, blech: 0.060, fuss: y, stange: t0 + 0.050 });
   raum(gr, I, I + 3, 0.01, H - 0.01, t0 - 1.2, t1 + 0.5, 'x0');
   dose(gruppeAn(gr, A, DIM.socketWest.y, DIM.socketWest.z, -Math.PI / 2));
 }

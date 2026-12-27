@@ -11,6 +11,8 @@
 //   tour(an)         Rundgang starten oder stoppen
 //   rundgang         läuft der Rundgang?
 //   move(x, z)       ein Schritt mit Kollisionsprüfung, gibt [x, z] zurück
+//   fronttuer(id, grad)  Türflügel der Fassade auf 0 bis 90 Grad stellen, Versprechen wie bei set(); ohne Angabe die Liste { id: Grad }.
+//                    Gilt, bis die Wohnung die Türen selbst bewegt. Zum Gehen bleiben sie zu
 //   jedesBild(n)     nur jedes n-te Bild wirklich zeichnen, 0 = keines, 1 = alle. Für Prüfungen im Zeitraffer
 //   messung          Ergebnis der Messung, null bis zum Ende; messlauf: wo sie gerade steht, null ohne Messung
 //   szene(name)      ganze Lichtszene wählen wie in der Leiste, mit allen Lichtwerten; Versprechen wie bei set()
@@ -86,6 +88,13 @@ export function init(ctx) {
       return { ...ctx.bild, geometries: m.geometries, textures: m.textures, programme: m.programs, pixelRatio: ctx.pixelRatio, fov: ctx.camera.fov, backend: ctx.backend, fps: ctx.fps, belichtung: ctx.renderer.toneMappingExposure,
         renderer: { wunsch: S.renderer, adresse: ctx.param.get('r'), laeuft: laeuft(ctx), webgpu: ctx.webgpu },
         strahlen: { wunsch: S.strahlen, adresse: ctx.param.get('rt'), lage: lage(ctx), gelten: gelten(), bereit: ctx.strahlen ? ctx.strahlen.zustand : '' } };
+    },
+    fronttuer(id, grad) {
+      if (id === undefined) return Object.fromEntries(ctx.fronttueren.map(t => [t.id, Math.round(t.glas.userData.winkel / GRAD * 1e6) / 1e6]));
+      const t = ctx.fronttueren.find(t => t.id === id);
+      if (!t || !zahl(grad)) return Promise.reject(new Error('Unbekannte Fronttür oder kein Winkel: ' + id + ', ' + grad));
+      t.setze(clamp(grad, 0, 90) * GRAD);
+      return fertigesBild();
     },
     tour(an) { ctx.rundgang.setze(an); },
     get rundgang() { return !!ctx.rundgang.an; },
