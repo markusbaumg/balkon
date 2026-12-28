@@ -1,130 +1,153 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Balkon und Terrasse am Abend</title>
-<meta name="description" content="Balkon und Dachterrasse am Abend in 3D: selbst herumgehen oder dem Rundgang folgen. Lichterkette, Deckenlampen, Feuerschale, Laternen und Solarlichter lassen sich live einstellen.">
-<meta name="theme-color" content="#070b16">
-<link rel="manifest" href="./b/25/manifest.webmanifest">
-<link rel="icon" href="./b/25/symbole/symbol.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./b/25/symbole/symbol-192.png">
-<link rel="stylesheet" href="./b/25/css/app.css">
-<!-- Die vier grossen Dateien von Three.js gleich nebeneinander holen: Sonst entdeckt der Browser jede erst, wenn die vorige da ist. -->
-<link rel="modulepreload" href="./b/25/vendor/three/build/three.core.js">
-<link rel="modulepreload" href="./b/25/vendor/three/build/three.nodes.js">
-<link rel="modulepreload" href="./b/25/vendor/three/build/three.webgpu.js">
-<link rel="modulepreload" href="./b/25/vendor/three/build/three.tsl.js">
-<!-- Three.js 0.188.0 liegt als Kopie im Repo (npm run vendor). Alle Adressen relativ: Die Seite läuft auch in einem Unterordner. -->
-<script type="importmap">
-{
-  "imports": {
-    "three": "./b/25/vendor/three/build/three.webgpu.js",
-    "three/webgpu": "./b/25/vendor/three/build/three.webgpu.js",
-    "three/tsl": "./b/25/vendor/three/build/three.tsl.js",
-    "three/addons/": "./b/25/vendor/three/examples/jsm/"
-  }
-}
-</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0e14">
+<title>Geschützte Seite</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: #0b0e14; color: #e8ebf2; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif }
+  main { box-sizing: border-box; width: min(100%, 360px); padding: 24px }
+  h1 { margin: 0 0 16px; font-size: 20px; font-weight: 600 }
+  label { display: block; margin-bottom: 6px }
+  input, button { box-sizing: border-box; width: 100%; min-height: 48px; border-radius: 10px; font: inherit }
+  input { padding: 0 12px; border: 1px solid #5b6478; background: #141925; color: inherit }
+  button { margin-top: 12px; border: 0; background: #e8ebf2; color: #0b0e14; font-weight: 600 }
+  button:disabled, input:disabled { opacity: .6 }
+  :focus-visible { outline: 2px solid #9db8ff; outline-offset: 2px }
+  #meldung { min-height: 1.45em; margin: 12px 0 0; color: #ffc58a }
+  #fuss { margin: 20px 0 0; font-size: 14px; color: #a9b1c2 }
+  a { display: inline-block; padding: 8px 0; color: #c3d0f5 }
+  [hidden] { display: none }
+</style>
 </head>
 <body>
-<div id="stage">
-  <canvas id="c" tabindex="0" role="img" aria-label="3D-Ansicht von Balkon und Terrasse"></canvas>
-  <div id="load"><div><b>Balkon und Terrasse</b>Die 3D-Szene wird aufgebaut.</div></div>
-</div>
-
-<!-- Grundriss oben links: klein als Anzeige, gross zum Antippen. Gezeichnet in assets/js/ui/karte.js. -->
-<div id="map">
-  <div id="plan"><div id="dot"></div><div id="ziel" hidden></div></div>
-  <button id="mapAuf" type="button" aria-label="Grundriss vergrössern"></button>
-  <div id="mapFuss"><span>Antippen und hingehen</span><button id="mapZu" type="button">Schliessen</button></div>
-</div>
-
-<div id="joy" role="application" aria-label="Steuerkreis zum Gehen"><div id="knob"></div></div>
-<button id="tour" type="button">Rundgang starten</button>
-<div id="hint" class="gone"><div id="hWalk"><b>Gehen:</b> weissen Punkt schieben</div><div id="hLook"><b>Umschauen:</b> im Bild wischen</div></div>
-<div id="szene" class="gone" role="status"></div>
-
-<div id="panel">
-  <div id="head">
-    <button id="fold" type="button" aria-expanded="true" aria-controls="rows">Licht</button>
-    <button id="chain" class="chip" type="button" aria-pressed="true" aria-label="Lichterkette">Kette</button>
-    <button id="lamps" class="chip" type="button" aria-pressed="false">Deckenlampen</button>
-  </div>
-  <div id="rows">
-    <div id="tabs" role="group" aria-label="Bereich wählen">
-      <button type="button" data-fach="kette" aria-pressed="true">Kette</button>
-      <button type="button" data-fach="lampen" aria-pressed="false">Lampen, Feuer</button>
-      <button type="button" data-fach="szenen" aria-pressed="false">Szenen</button>
-      <button type="button" data-fach="anzeige" aria-pressed="false">Anzeige</button>
-    </div>
-    <div class="fach" data-fach="kette">
-      <label class="row" for="bright" data-licht="chainOn"><span>Helligkeit</span><input id="bright" type="range" min="0" max="100" step="1" value="80"><em id="brightV">80 %</em></label>
-      <div id="modes" class="wahl" role="group" aria-label="Lichtfarbe der Kette">
-        <button class="chip on" type="button" data-mode="white">Weiss</button>
-        <button class="chip" type="button" data-mode="color">Farbe</button>
-        <button class="chip" type="button" data-mode="multi">Bunt</button>
-        <button class="chip" type="button" data-mode="grad">Verlauf</button>
-      </div>
-      <label class="row" for="tone" data-licht="chainOn"><span id="toneL">Weisston</span><input id="tone" type="range" min="0" max="100" step="1" value="16"><em id="toneV">2700 K</em></label>
-      <div id="kugeln" aria-hidden="true"></div>
-    </div>
-    <div class="fach" data-fach="lampen" hidden>
-      <div class="titel">Deckenlampen</div>
-      <label class="row" for="lampBright" data-licht="lamps"><span>Helligkeit</span><input id="lampBright" type="range" min="0" max="100" step="1" value="100"><em id="lampBrightV">100 %</em></label>
-      <label class="row" for="lampTone" data-licht="lamps"><span>Weisston</span><input id="lampTone" type="range" min="0" max="100" step="1" value="12"><em id="lampToneV">2700 K</em></label>
-      <div class="wahl">
-        <button id="fire" class="chip" type="button" aria-pressed="false">Feuerschale</button>
-        <button id="lanterns" class="chip" type="button" aria-pressed="false">Laternen</button>
-        <button id="solar" class="chip" type="button" aria-pressed="false">Solarlichter</button>
-      </div>
-    </div>
-    <div class="fach" data-fach="szenen" hidden>
-      <label class="row" for="night"><span>Draussen</span><input id="night" type="range" min="0" max="100" step="1" value="65"><em id="nightV">Blaue Stunde</em></label>
-      <div id="scenes"></div>
-    </div>
-    <div class="fach" data-fach="anzeige" hidden>
-      <div class="titel">Bildqualität</div>
-      <div id="quality" class="wahl" role="group" aria-label="Bildqualität" aria-describedby="stufeT">
-        <button class="chip" type="button" data-stufe="auto">Auto</button>
-        <button class="chip" type="button" data-stufe="niedrig">Niedrig</button>
-        <button class="chip" type="button" data-stufe="hoch">Hoch</button>
-        <button class="chip" type="button" data-stufe="foto">Foto</button>
-      </div>
-      <p id="stufeT"></p>
-      <div class="paar">
-        <div>
-          <div class="titel">Renderer</div>
-          <div id="renderer" class="wahl" role="group" aria-label="Renderer" aria-describedby="rendererT">
-            <button class="chip" type="button" data-renderer="webgpu">WebGPU</button>
-            <button class="chip" type="button" data-renderer="webgl2">WebGL 2</button>
-          </div>
-          <p id="rendererT"></p>
-        </div>
-        <div>
-          <div class="titel">Strahlen</div>
-          <div id="strahlen" class="wahl" role="group" aria-label="Strahlen" aria-describedby="strahlenT">
-            <button class="chip" type="button" data-strahlen="an">An</button>
-            <button class="chip" type="button" data-strahlen="aus">Aus</button>
-          </div>
-          <p id="strahlenT"></p>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div id="fps" aria-hidden="true" hidden></div>
-<div id="blende" aria-hidden="true"></div>
-
+<main>
+  <h1>Geschützte Seite</h1>
+  <!-- Das Feld hat keinen Namen und das Formular darf nirgends hin: So kann das Passwort nie in die Adresse geraten. -->
+  <form id="tor">
+    <label for="feld">Passwort</label>
+    <input id="feld" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus>
+    <button id="knopf" disabled>Öffnen</button>
+  </form>
+  <p id="meldung" role="status"></p>
+  <noscript><p>Diese Seite braucht JavaScript.</p></noscript>
+  <p id="fuss">Dieses Gerät bleibt nach dem Öffnen angemeldet, bis du dich mit <b>?abmelden=1</b> am Ende der Adresse abmeldest.<br><a href="?abmelden=1">Auf diesem Gerät abmelden</a></p>
+</main>
 <script>
-function ladefehler() {                          // Ein Modul liess sich nicht laden: main.js läuft dann gar nicht erst an
-  var l = document.getElementById('load');
-  l.style.pointerEvents = 'auto';
-  l.innerHTML = '<div><b>Das hat nicht geklappt</b>Die 3D-Szene liess sich nicht laden. Prüfe die Internetverbindung.<br><button type="button" class="chip on" style="margin-top:14px" onclick="location.reload()">Neu laden</button></div>';
-}
+// Fragt nach dem Passwort, rechnet daraus den Schlüssel und legt ihn nicht auslesbar in IndexedDB. Danach lädt die Seite neu, und der Service Worker (sw.js)
+// antwortet mit dem Inhalt. Das Passwort selbst wird nirgends gespeichert.
+(async () => {
+  'use strict';
+  const $ = id => document.getElementById(id), PROBE = 'schutz-probe', MARKE = 'schutz-1:';
+  const WURZEL = new URL('./', location.href), gesteuert = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+  const melde = t => { $('meldung').textContent = t; };
+  const sperre = an => { $('feld').disabled = $('knopf').disabled = an; };
+  $('tor').addEventListener('submit', e => e.preventDefault());          // vor allem anderen; der Knopf geht erst auf, wenn alles bereit ist
+  const zu = t => { $('tor').hidden = $('fuss').hidden = true; melde(t); };
+
+  const warte = r => new Promise((gut, schlecht) => { r.onsuccess = () => gut(r.result); r.onerror = () => schlecht(r.error); });
+  async function ablage(tu, art) {
+    const o = indexedDB.open('schutz:' + WURZEL.pathname, 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('ablage');
+    const db = await warte(o);
+    try { return await warte(tu(db.transaction('ablage', art || 'readonly').objectStore('ablage'))); } finally { db.close(); }
+  }
+  const bytes = b64 => Uint8Array.from(atob(b64), z => z.charCodeAt(0));
+
+  // Die Angaben der Seite, frisch vom Server. null: Es gibt keine mehr, der Schutz ist aus.
+  async function angaben() {
+    const r = await fetch('schutz.json?t=' + Date.now(), { cache: 'no-store' });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('keine Antwort');
+    return r.json();
+  }
+  async function passt(schluessel, a) {
+    const p = bytes(a.probe);
+    try {
+      const klar = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: p.slice(0, 12), additionalData: new TextEncoder().encode(MARKE + '/probe'), tagLength: 128 }, schluessel, p.slice(12));
+      return new TextDecoder().decode(klar) === PROBE;
+    } catch (e) { return false; }
+  }
+  async function ableiten(passwort, a) {
+    const roh = await crypto.subtle.importKey('raw', new TextEncoder().encode(passwort.normalize('NFC').trim()), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(a.salz), iterations: a.runden }, roh, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);   // false: nicht auslesbar
+  }
+
+  // Abmelden: den Schlüssel vergessen und den Zusatz aus der Adresse nehmen, sonst meldete das nächste Laden gleich wieder ab.
+  const q = new URLSearchParams(location.search);
+  if (q.has('abmelden')) {
+    q.delete('abmelden');
+    const rest = q.toString();
+    history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+    try { await ablage(a => a.delete('schluessel'), 'readwrite'); melde('Dieses Gerät ist abgemeldet.'); } catch (e) { /* ohne Ablage gibt es nichts zu vergessen */ }
+  }
+
+  // Ohne Service Worker geht es nicht. Einen Ausweg gibt es absichtlich nicht.
+  const GEHT_NICHT = 'Dieser Browser oder dieses private Fenster kann die Seite nicht öffnen: Sie braucht einen Service Worker. Öffne sie in einem normalen Fenster.';
+  try {
+    if (!window.isSecureContext || !crypto.subtle || !navigator.serviceWorker) throw new Error('fehlt');
+    await ablage(a => a.get('schluessel'));
+  } catch (e) { zu(GEHT_NICHT); return; }
+
+  // Einmal neu laden, nie im Kreis: Der Eintrag im Verlauf überlebt das Neuladen und sagt, wann es zuletzt versucht wurde.
+  const einmalNeu = () => {
+    if (history.state && Date.now() - history.state.schutz < 60000) return false;
+    history.replaceState({ schutz: Date.now() }, '');
+    location.reload();
+    return true;
+  };
+  // Kein schutz.json mehr: Der Schutz ist aus, und dieses Tor kam noch aus dem Zwischenspeicher des Browsers.
+  let a;
+  try { a = await angaben(); } catch (e) { zu('Keine Verbindung. Prüfe das Internet und lade die Seite neu.'); return; }
+  if (!a) { if (!einmalNeu()) zu('Die Seite lässt sich gerade nicht öffnen. Versuche es in ein paar Minuten nochmals.'); return; }
+
+  let bereit;
+  try {
+    if (!await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })) throw new Error('gesperrt');
+    bereit = navigator.serviceWorker.ready;
+  } catch (e) { zu(GEHT_NICHT); return; }
+
+  // Das Tor trotz Schlüssel: Hartes Neuladen geht am Service Worker vorbei; dann genügt ein gewöhnliches.
+  try {
+    const hinweis = await ablage(a => a.get('hinweis')), s = await ablage(a => a.get('schluessel'));
+    if (hinweis) { melde('Das Passwort hat gewechselt. Bitte das neue eingeben.'); await ablage(a => a.delete('hinweis'), 'readwrite'); }
+    if (s && await passt(s, a)) {
+      await bereit;
+      if (gesteuert || !einmalNeu()) zu('Die Seite lässt sich gerade nicht laden. Versuche es in ein paar Minuten nochmals.');
+      return;
+    }
+    if (s) { await ablage(a => a.delete('schluessel'), 'readwrite'); melde('Das Passwort hat gewechselt. Bitte das neue eingeben.'); }
+  } catch (e) { /* Ablage gestört: Dann fragt das Tor eben nach dem Passwort */ }
+
+  $('tor').addEventListener('submit', async () => {
+    if ($('knopf').disabled) return;
+    sperre(true); melde('Einen Moment …');
+    let text = 'Keine Verbindung. Prüfe das Internet und versuche es nochmals.';
+    try {
+      const a = await angaben();
+      if (!a) { location.reload(); return; }
+      const s = await ableiten($('feld').value, a);
+      if (await passt(s, a)) {
+        text = 'Das hat nicht geklappt. Lade die Seite neu und versuche es nochmals.';
+        await ablage(b => b.put(s, 'schluessel'), 'readwrite');
+        await bereit;
+        $('feld').value = '';
+        location.reload();
+        return;
+      }
+      text = 'Das Passwort stimmt nicht. Versuche es nochmals.';
+    } catch (f) { /* text sagt es */ }
+    sperre(false); melde(text);
+    $('feld').focus(); $('feld').select();
+  });
+  $('knopf').disabled = false;
+})();
 </script>
-<script type="module" src="./b/25/js/main.js" onerror="ladefehler()"></script>
-<script src="./b/25/version.js"></script>
 </body>
 </html>
