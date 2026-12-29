@@ -62,8 +62,17 @@ async function seite(adresse) {
   return tor(adresse.href);
 }
 
+// Eine Datei unter b/<Nummer>/ ändert sich nie: Neuer Inhalt oder ein neues Passwort bekommt eine neue Nummer. Was der Browser davon hat, gilt darum
+// ohne Rückfrage beim Server, auch nach dessen Frist von zehn Minuten; was er nicht hat, holt er wie sonst. Verlangt die Seite ausdrücklich etwas
+// anderes (cache: 'reload'), gilt das. Eine gespeicherte Absage (404) bliebe so für immer: Nach jeder Absage deshalb einmal frisch fragen.
+async function hole(anfrage) {
+  if (anfrage.cache !== 'default') return fetch(anfrage);
+  const r = await fetch(anfrage, { cache: 'force-cache' });
+  return r.ok ? r : fetch(anfrage.url, { cache: 'reload' }).catch(() => r);
+}
+
 async function datei(anfrage, ort) {
-  const s = await schluessel(), r = await fetch(anfrage);
+  const s = await schluessel(), r = await hole(anfrage);
   if (!s || !r.ok) return r;
   let klar;
   try { klar = await oeffne(s, ort, await r.arrayBuffer()); } catch (e) {
